@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#281d34" />
+  <meta name="description" content="Explore the PREPSTACK portfolio demo: an interactive, browser-only data analysis journey." />
+  <title>PREPSTACK — Interactive portfolio demo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="PREPSTACK overview"><span class="brand-mark">✳</span><span>PREPSTACK</span><span class="version">PORTFOLIO</span></a>
+      <div class="topbar-center"><span class="demo-pill"><i></i> FRONTEND DEMO</span><span class="slash">/</span><span id="datasetNameTop">Service quality · sample</span></div>
+      <div class="top-actions"><button class="quiet-button" id="resetDemo">Reset demo</button><span class="avatar">R</span><span class="user-label">Ridhisha</span></div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="workspace-name"><div class="workspace-icon">L</div><div><strong>Portfolio workspace</strong><small>Interactive sample</small></div><span class="chevron">⌄</span></div>
+        <div class="privacy-note"><span>✦</span><p><strong>Runs in your browser</strong><br />Files stay on this device. This demo does not connect to a server.</p></div>
+        <span class="side-label">YOUR WORKFLOW</span>
+        <nav id="nav">
+          <button class="nav-item active" data-view="overview"><span>⌂</span> Overview <b>01</b></button>
+          <button class="nav-item" data-view="profile"><span>▦</span> Data profile <b>02</b></button>
+          <button class="nav-item" data-view="quality"><span>◎</span> Data quality <b>03</b></button>
+          <button class="nav-item" data-view="preparation"><span>✣</span> Preparation <b>04</b></button>
+          <button class="nav-item" data-view="analysis"><span>⌁</span> Analysis plan <b>05</b></button>
+          <button class="nav-item" data-view="results"><span>▤</span> Results <b>06</b></button>
+        </nav>
+        <div class="sidebar-bottom"><span class="sidebar-orb">✳</span><div><strong>Make sense of your data</strong><small>One clear step at a time.</small></div></div>
+      </aside>
+      <main class="main-area">
+        <div class="stage-banner"><div><span class="eyebrow">A CLEARER DATA JOURNEY</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
+        <div class="stage-tabs" id="stageTabs">
+          <button class="active" data-view="overview">Overview</button><button data-view="profile">Data profile</button><button data-view="quality">Quality</button><button data-view="preparation">Preparation</button><button data-view="analysis">Analysis</button><button data-view="results">Results</button>
+        </div>
+        <section class="content" id="content" aria-live="polite"></section>
+        <footer class="footer"><span>PREPSTACK</span><span>Illustrative portfolio experience · browser-only processing</span><button id="exportButton">Export current view ↓</button></footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <input id="fileInput" type="file" accept=".csv,text/csv" hidden />
+  <script src="app.js"></script>
+</body>
+</html>
