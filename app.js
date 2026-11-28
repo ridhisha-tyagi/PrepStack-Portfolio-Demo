@@ -3,7 +3,7 @@
   const $ = (selector) => document.querySelector(selector)
   const content = $('#content')
   const nav = $('#nav')
-  const titles = { overview: 'Overview', profile: 'Data profile', quality: 'Data quality', preparation: 'Preparation', analysis: 'Analysis plan', results: 'Results' }
+  const titles = { overview: 'Overview', profile: 'Data profile', quality: 'Data quality', preparation: 'Preparation', analysis: 'Analysis plan', results: 'Results', evidence: 'Evidence', insights: 'Insights', recommendations: 'Recommendations', deliverables: 'Deliverables' }
   const goalOptions = [
     { id: 'explore', title: 'Explore data and find unusual patterns', detail: 'Profile the data, check distributions, surface unusual values, shifts, and themes.' },
     { id: 'performance', title: 'Track KPIs and performance over time', detail: 'Summarize measures and compare what changes across observed dates.' },
@@ -16,7 +16,7 @@
     { id: 'distribution-quantiles', title: 'Review numeric distributions', group: 'explore', needs: ['numeric'], explain: 'Quartiles and spread for numeric fields, with blanks counted separately.' },
     { id: 'anomaly-detection', title: 'Screen for unusual numeric values', group: 'explore', needs: ['numeric'], explain: 'A robust screen that flags candidates for a person to review; a flag is not proof of an error.' },
     { id: 'change-point-analysis', title: 'Look for a possible shift over time', group: 'explore performance', needs: ['date', 'numeric'], explain: 'An exploratory scan for a single change in the observed mean.' },
-    { id: 'process-control-drift', title: 'Check for process drift', group: 'explore', needs: ['date', 'numeric', '20dates'], explain: 'An Individuals chart needs at least 20 baseline dates and later observations to monitor.' },
+    { id: 'process-control-drift', title: 'Check for process drift', group: 'explore', needs: ['date', 'numeric', '60dates'], explain: 'An Individuals chart needs at least 60 baseline dates and later observations to monitor.' },
     { id: 'open-text-theme-analysis', title: 'Group recurring text topics', group: 'explore', needs: ['text'], explain: 'An illustrative browser-side keyword grouping of repeated feedback phrases.' },
     { id: 'date-comparison', title: 'Summarize a measure over time', group: 'performance feature', needs: ['date', 'numeric'], explain: 'Counts and numeric summaries across observed dates.' },
     { id: 'category-comparison', title: 'Compare values across groups', group: 'compare performance feature', needs: ['numeric', 'category'], explain: 'Descriptive totals, counts, ranges, and means for each observed group.' },
@@ -35,6 +35,25 @@
   let preparationDone = false
   let statusMessage = ''
 
+  let mode = 'Data Analyst'
+  let version = 1
+  let saved = []
+  let meanings = {}
+  let persistenceError = ''
+  const storageKey = 'prepstack-workspace-v2'
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
+    if (stored && Array.isArray(stored.rows) && stored.rows.length && Array.isArray(stored.saved) && Number.isInteger(stored.version)) {
+      rows = stored.rows; cleanedRows = stored.cleanedRows; datasetName = stored.datasetName; fileName = stored.fileName
+      goals = stored.goals; version = stored.version; saved = stored.saved; meanings = stored.meanings || {}; result = stored.result
+      mode = ['Solopreneur','Business','Data Analyst'].includes(stored.mode) ? stored.mode : mode
+    }
+  } catch { persistenceError = 'Saved workspace could not be restored. The sample is available.' }
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify({ rows, cleanedRows, datasetName, fileName, goals, version, saved, meanings, result, mode })); persistenceError = '' }
+    catch { persistenceError = 'Local saving failed. Your workspace remains available in this tab; export before closing.' }
+  }
+  function provenance() { return '<div class="provenance"><span>' + esc(datasetName) + ' · v' + version + ' · ' + activeRows().length + ' rows</span><span>Local workspace · no account or AI service</span></div>' }
   function makeSampleRows() {
     let seed = 7241
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
@@ -121,7 +140,7 @@
     if (method.needs.includes('date') && !p.dates.length) blockers.push('No recognized date field is available.')
     if (method.needs.includes('category') && !p.categories.length) blockers.push('No category with multiple observed labels is available.')
     if (method.needs.includes('text') && !p.text.length) blockers.push('No long-form text field is available.')
-    if (method.needs.includes('20dates') && (p.dates.length && new Set(activeRows().map((row) => valueAt(row, p.dates[0].name))).size < 21)) blockers.push('Needs at least 20 baseline dates and later observations.')
+    if (method.needs.includes('60dates') && (p.dates.length && new Set(activeRows().map((row) => valueAt(row, p.dates[0].name))).size < 61)) blockers.push('Needs at least 60 baseline dates and later observations.')
     if (method.id === 'feature-engagement-analysis') blockers.push('A field name alone cannot confirm which events count as feature engagement.')
     const limited = method.id === 'anomaly-detection' || method.id === 'change-point-analysis' || method.id === 'process-control-drift' || method.id === 'open-text-theme-analysis'
     return { state: blockers.length ? 'blocked' : limited ? 'limited' : 'ready', blockers }
@@ -133,11 +152,16 @@
     $('#datasetNameTop').textContent = datasetName
     $('#datasetBadge').textContent = fileName ? 'YOUR CSV' : 'SAMPLE DATA'
     document.querySelectorAll('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === view))
-    const renderers = { overview: renderOverview, profile: renderProfile, quality: renderQuality, preparation: renderPreparation, analysis: renderAnalysis, results: renderResults }
-    content.innerHTML = renderers[view]()
+    const renderers = { overview: renderOverview, profile: renderProfile, quality: renderQuality, preparation: renderPreparation, analysis: renderAnalysis, results: renderResults, evidence: renderEvidence, insights: renderInsights, recommendations: renderRecommendations, deliverables: renderDeliverables }
+    $('#mode').value = mode
+    $('.analyst-badge').textContent = mode
+    const guidance = { Solopreneur: 'Understand my business.', Business: 'Monitor and improve my business.', 'Data Analyst': 'Investigate and analyze data.' }
+    content.innerHTML = provenance() + '<p class="mode-guidance">' + guidance[mode] + ' Presentation changes; calculations stay the same.</p>' + (persistenceError ? '<div role="alert" class="callout rose">' + esc(persistenceError) + '</div>' : '') + renderers[view]()
+    document.querySelectorAll('[data-view]').forEach(b => { if(b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
     bindContent()
+    persist()
   }
-  function go(next) { view = next; location.hash = next; render(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function go(next) { view = next; location.hash = next; render(); content.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   function metrics(p) { return `<div class="metrics"><div class="metric"><span>Records</span><strong>${fmt(p.rowCount)}</strong><small>observed rows</small></div><div class="metric"><span>Fields</span><strong>${p.columns.length}</strong><small>columns in this version</small></div><div class="metric"><span>Missing values</span><strong>${fmt(p.missing)}</strong><small>blank cells observed</small></div><div class="metric"><span>Numeric measures</span><strong>${p.numeric.length}</strong><small>excluding likely identifiers</small></div></div>` }
   function renderOverview() {
     const p = profile()
@@ -149,9 +173,12 @@
       ${goalPicker()}<div class="button-row"><button class="button dark" data-action="analysis">View my analysis plan →</button></div>`
   }
   function goalPicker() { return `<div class="goal-grid">${goalOptions.map((goal) => `<button class="goal-option ${goals.includes(goal.id) ? 'selected' : ''}" data-goal="${goal.id}" aria-pressed="${goals.includes(goal.id)}"><strong>${esc(goal.title)}</strong><small>${esc(goal.detail)}</small></button>`).join('')}</div>` }
+  function meaningPanel() {
+    return '<div class="surface"><h3>Field meanings</h3><p class="small">Names suggest meanings; only you can confirm them. Confirmation records your review, not external validation.</p>' + profile().columns.map(c => '<div class="meaning-row"><span><strong>' + esc(c.name) + '</strong><small>Suggested meaning: ' + esc(c.name.replaceAll('_',' ')) + '</small></span><button class="button" data-confirm="' + esc(c.name) + '" ' + (meanings[c.name] ? 'disabled' : '') + '>' + (meanings[c.name] ? 'Confirmed by you' : 'Confirm meaning') + '</button></div>').join('') + '</div>'
+  }
   function renderProfile() {
     const p = profile()
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 01 · DATA PROFILE</span><h2>What is in this dataset?</h2><p>Types are inferred from the values in this browser. A detected type does not confirm what a field means.</p></div><button class="button" data-action="upload">Choose another CSV</button></div>${metrics(p)}<div class="surface"><div class="section-heading"><div><h3>Field profile</h3><p>${fmt(p.rowCount)} rows inspected · ${p.columns.length} columns</p></div><span class="tag ready">PROFILED IN BROWSER</span></div><div class="table-scroll"><table><thead><tr><th>Field</th><th>Observed type</th><th>Filled</th><th>Blank</th><th>Distinct values</th><th>Observed range / examples</th></tr></thead><tbody>${p.columns.map((c) => `<tr><td><strong>${esc(c.name)}</strong>${c.idLike ? ' <span class="tag sample">ID-LIKE</span>' : ''}</td><td>${c.type}</td><td>${fmt(c.values.length)}</td><td>${fmt(c.missing)}</td><td>${fmt(c.distinct)}</td><td>${esc(c.type === 'Numeric' ? `${fmt(Math.min(...c.nums))} – ${fmt(Math.max(...c.nums))}` : c.values.slice(0, 3).join(' · '))}</td></tr>`).join('')}</tbody></table></div></div><div class="section-heading"><div><h2>Preview</h2><p>First five rows from the current in-browser dataset.</p></div></div>${tablePreview(activeRows(), p.headers, 5)}`
+    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 01 · DATA PROFILE</span><h2>What is in this dataset?</h2><p>Types are inferred from the values in this browser. A detected type does not confirm what a field means.</p></div><button class="button" data-action="upload">Choose another CSV</button></div>${metrics(p)}<div class="surface"><div class="section-heading"><div><h3>Field profile</h3><p>${fmt(p.rowCount)} rows inspected · ${p.columns.length} columns</p></div><span class="tag ready">PROFILED IN BROWSER</span></div><div class="table-scroll"><table><thead><tr><th>Field</th><th>Observed type</th><th>Filled</th><th>Blank</th><th>Distinct values</th><th>Observed range / examples</th></tr></thead><tbody>${p.columns.map((c) => `<tr><td><strong>${esc(c.name)}</strong>${c.idLike ? ' <span class="tag sample">ID-LIKE</span>' : ''}</td><td>${c.type}</td><td>${fmt(c.values.length)}</td><td>${fmt(c.missing)}</td><td>${fmt(c.distinct)}</td><td>${esc(c.type === 'Numeric' ? `${fmt(Math.min(...c.nums))} – ${fmt(Math.max(...c.nums))}` : c.values.slice(0, 3).join(' · '))}</td></tr>`).join('')}</tbody></table></div></div><div class="section-heading"><div><h2>Preview</h2><p>First five rows from the current in-browser dataset.</p></div></div>${tablePreview(activeRows(), p.headers, 5)}${meaningPanel()}`
   }
   function tablePreview(data, headers, limit = 5) { return `<div class="surface table-scroll"><table><thead><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join('')}</tr></thead><tbody>${data.slice(0, limit).map((row) => `<tr>${headers.map((header) => `<td>${esc(row[header]) || '<span class="muted">blank</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` }
   function analyzeQuality(data = activeRows()) {
@@ -187,7 +214,7 @@
     const q = analyzeQuality(); const options = []
     if (q.duplicates) options.push({ id: 'duplicates', title: `Remove ${q.duplicates} exact duplicate row${q.duplicates === 1 ? '' : 's'}`, detail: 'Keeps the first occurrence of each fully identical row.', safe: true })
     if (q.missingFields.length) options.push({ id: 'missing', title: `Review ${fmt(q.p.missing)} blank cells`, detail: 'No values are inferred. Choose to leave them as-is for this demo.', safe: false })
-    if (q.variants.length) options.push({ id: 'trim', title: 'Trim whitespace and standardize case for exact text variants', detail: 'This browser demo can trim outer spaces and normalize case; inspect the resulting preview.', safe: false })
+    if (q.variants.length) options.push({ id: 'trim', title: 'Trim surrounding whitespace', detail: 'This browser demo can trim outer spaces; case remains unchanged; inspect the resulting preview.', safe: false })
     if (!options.length) options.push({ id: 'none', title: 'No suggested change is needed', detail: 'No supported duplicate or text-variant preparation action was detected.', safe: true })
     return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 02 · PREPARATION</span><h2>Choose what to prepare</h2><p>Changes below apply to an in-memory copy for this browser session only. The uploaded source remains unchanged.</p></div>${preparationDone ? '<span class="tag ready">PREVIEW UPDATED</span>' : ''}</div><div class="callout">Preparation options are based on the current file. Nothing is changed until you select an action and apply it.</div><div class="section-heading"><div><h3>Suggested actions</h3><p>Items that need a policy decision remain unchanged unless you select them.</p></div></div><div class="check-list">${options.map((option) => `<label class="check-row"><input type="checkbox" data-clean="${option.id}" ${option.id === 'none' ? 'disabled' : ''}><span><strong>${esc(option.title)}</strong><br><span class="muted">${esc(option.detail)}</span></span>${option.safe ? '<span class="tag ready">DETERMINISTIC</span>' : '<span class="tag limited">NEEDS REVIEW</span>'}</label>`).join('')}</div><div class="button-row"><button class="button primary" data-action="apply-cleaning">Apply selected to preview</button><button class="button" data-action="quality">Back to findings</button></div>${preparationDone ? `<div class="section-heading"><div><h3>Prepared preview</h3><p>${fmt(activeRows().length)} rows in the current preview.</p></div><button class="button" data-action="undo-cleaning">Restore original file</button></div>${tablePreview(activeRows(), Object.keys(activeRows()[0] ?? {}), 6)}` : ''}`
   }
@@ -198,7 +225,7 @@
   }
   function renderAnalysis() {
     const methods = selectedMethods(); const runnable = methods.filter((item) => item.state !== 'blocked').length
-    return `<div class="hero-card"><span class="eyebrow purple">STAGE 03 · PERSONALIZED ANALYSIS PLAN</span><h2>Your goal shapes the analysis bundle.</h2><p>Choose what you want to understand. PREPSTACK checks those methods against the available fields and tells you what can run, what is limited, and what is missing.</p>${goalPicker()}<div class="metrics" style="margin-bottom:0"><div class="metric"><span>Can run or review</span><strong>${runnable}</strong><small>methods supported by this file</small></div><div class="metric"><span>Needs more data</span><strong>${methods.length - runnable}</strong><small>blocked until fields are available</small></div><div class="metric"><span>Goal selected</span><strong>${goals.length}</strong><small>analysis directions</small></div><div class="metric"><span>Calculations run</span><strong>${result ? 1 : 0}</strong><small>only after you choose Run</small></div></div></div>
+    return `<div class="hero-card"><span class="eyebrow purple">STAGE 03 · PERSONALIZED ANALYSIS PLAN</span><h2>Your goal shapes the analysis bundle.</h2><p>Choose what you want to understand. PREPSTACK checks those methods against the available fields and tells you what can run, what is limited, and what is missing.</p>${goalPicker()}<div class="metrics" style="margin-bottom:0"><div class="metric"><span>Can run or review</span><strong>${runnable}</strong><small>methods supported by this file</small></div><div class="metric"><span>Needs more data</span><strong>${methods.length - runnable}</strong><small>blocked until fields are available</small></div><div class="metric"><span>Goal selected</span><strong>${goals.length}</strong><small>analysis directions</small></div><div class="metric"><span>Calculations run</span><strong>${saved.filter(r => r.version === version).length}</strong><small>completed on this version</small></div></div></div>
       <div class="section-heading"><div><h2>Methods matched to your goal</h2><p>Each method is checked against this dataset before it runs.</p></div></div><div class="method-list">${methods.map((method) => `<article class="method-card"><div><h3>${esc(method.title)}</h3><p>${esc(method.explain)}${method.blockers.length ? ` Missing: ${esc(method.blockers.join(' '))}` : ''}</p></div><div class="method-status">${statusTag(method.state)}${method.state !== 'blocked' ? `<button class="button ${selectedMethod === method.id ? 'primary' : ''}" data-run="${method.id}">${result?.method === method.id ? 'Run again' : 'Run analysis'} →</button>` : ''}</div></article>`).join('')}</div><div class="callout amber" style="margin-top:14px">A runnable status means required fields are available. It does not establish that the fields mean what their names suggest. Limited methods show important interpretation boundaries.</div>`
   }
 
@@ -216,7 +243,7 @@
     if (methodId === 'exploratory-data-review') payload = { kind: methodId, rows: data.length, fields: p.columns.length, missingCells: p.missing, measures: p.numeric.map((column) => column.name), findings: analyzeQuality(data) }
     else if (methodId === 'numeric-profile') payload = { kind: methodId, columns: p.numeric.map((column) => ({ name: column.name, count: column.nums.length, missing: column.missing, min: Math.min(...column.nums), max: Math.max(...column.nums), mean: column.nums.reduce((s, n) => s + n, 0) / column.nums.length })) }
     else if (methodId === 'distribution-quantiles') payload = { kind: methodId, columns: p.numeric.map((column) => ({ name: column.name, min: Math.min(...column.nums), q1: quantile(column.nums, .25), median: quantile(column.nums, .5), q3: quantile(column.nums, .75), max: Math.max(...column.nums) })) }
-    else if (methodId === 'anomaly-detection') payload = { kind: methodId, columns: p.numeric.map((column) => { const median = quantile(column.nums, .5); const mad = quantile(column.nums.map((value) => Math.abs(value - median)), .5); const flagged = mad ? data.map((row, index) => ({ index, value: Number(row[column.name]) })).filter((item) => Number.isFinite(item.value) && Math.abs(.6745 * (item.value - median) / mad) > 3.5) : []; return { name: column.name, count: flagged.length, examples: flagged.slice(0, 4).map((item) => ({ record: item.index + 2, value: item.value, date: date ? data[item.index][date.name] : null })) } }) }
+    else if (methodId === 'anomaly-detection') payload = { kind: methodId, columns: p.numeric.map((column) => { const median = quantile(column.nums, .5); const mad = quantile(column.nums.map((value) => Math.abs(value - median)), .5); const flagged = mad ? data.map((row, index) => ({ index, value: valueAt(row, column.name) === '' ? NaN : Number(row[column.name]) })).filter((item) => Number.isFinite(item.value) && Math.abs(.6745 * (item.value - median) / mad) > 3.5) : []; return { name: column.name, count: flagged.length, examples: flagged.slice(0, 4).map((item) => ({ record: item.index + 2, value: item.value, date: date ? data[item.index][date.name] : null })) } }) }
     else if (methodId === 'date-comparison') payload = grouped(data, date.name, firstNumeric.name, 'date')
     else if (methodId === 'category-comparison') payload = grouped(data, category.name, firstNumeric.name, 'category')
     else if (methodId === 'change-point-analysis') payload = changePointResult(dailySeries(data, date.name, firstNumeric.name))
@@ -224,13 +251,14 @@
     else if (methodId === 'open-text-theme-analysis') payload = { kind: methodId, topics: textTopics(data, p.text[0].name) }
     else payload = { kind: methodId, summary: `${method.title} ran against ${data.length} in-memory rows.` }
     selectedMethod = methodId
-    result = { method: methodId, title: method.title, payload, createdAt: new Date().toISOString(), source: datasetName, scope: data.length }
-    view = 'results'; render(); toast(`${method.title} finished in your browser.`)
+    result = { id: Date.now().toString(), version, method: methodId, title: method.title, payload, createdAt: new Date().toISOString(), source: datasetName, scope: data.length }
+    saved.unshift(result); saved = saved.slice(0, 20)
+    view = 'results'; location.hash = 'results'; render(); toast(`${method.title} finished in your browser.`)
   }
   function grouped(data, groupField, valueField, kind) {
     const groups = new Map()
     for (const row of data) {
-      const key = valueAt(row, groupField); const value = Number(valueAt(row, valueField))
+      const key = valueAt(row, groupField); const value = valueAt(row, valueField) === '' ? NaN : Number(valueAt(row, valueField))
       if (!key || !Number.isFinite(value)) continue
       const group = groups.get(key) ?? []; group.push(value); groups.set(key, group)
     }
@@ -278,15 +306,42 @@
     if (!result) return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 04 · RESULTS</span><h2>Your analysis dashboard</h2><p>Run a supported method from the analysis plan to see its saved result here.</p></div></div><div class="surface empty-state"><strong>No analysis has been run yet</strong>Choose a method from your plan. A run will create an interactive result dashboard in this browser.</div><button class="button primary" data-action="analysis">Back to analysis plan →</button>`
     const payload = result.payload
     let body = ''
-    if (payload.columns) body = `<div class="result-stats">${payload.columns.map((item) => `<div class="result-stat"><small>${esc(item.name)} · ${item.count ?? activeRows().length} values</small><strong>${item.q1 !== undefined ? `Q1 ${fmt(item.q1)} · Median ${fmt(item.median)} · Q3 ${fmt(item.q3)}` : `Mean ${fmt(item.mean)}`}</strong><small>${item.min !== undefined ? `Range ${fmt(item.min)} to ${fmt(item.max)}` : `Blank: ${item.missing}`}</small></div>`).join('')}</div>`
+    if (payload.columns) body = `<div class="result-stats">${payload.columns.map((item) => `<div class="result-stat"><small>${esc(item.name)} · ${item.count ?? activeRows().length} values</small><strong>${item.examples ? `${item.count} flagged` : item.q1 !== undefined ? `Q1 ${fmt(item.q1)} · Median ${fmt(item.median)} · Q3 ${fmt(item.q3)}` : `Mean ${fmt(item.mean)}`}</strong><small>${item.min !== undefined ? `Range ${fmt(item.min)} to ${fmt(item.max)}` : `Blank: ${item.missing}`}</small></div>`).join('')}</div>`
     else if (payload.entries) { const max = Math.max(...payload.entries.map((entry) => entry.mean), 0.00001); body = `<div class="bar-list">${payload.entries.map((item) => `<div class="bar-row"><span>${esc(item.label)}</span><div class="bar-track"><i style="width:${Math.max(3, item.mean / max * 100)}%"></i></div><strong>${fmt(item.mean)}</strong></div>`).join('')}</div><p class="small muted">${esc(payload.valueField)} summarized by ${esc(payload.groupField)} · ${fmt(payload.entries.reduce((sum, entry) => sum + entry.count, 0))} rows included.</p>` }
     else if (payload.topics) { const max = Math.max(...payload.topics.map((item) => item.count), 1); body = `<div class="bar-list">${payload.topics.map((item) => `<div class="bar-row"><span>${esc(item.label)}</span><div class="bar-track"><i style="width:${item.count / max * 100}%"></i></div><strong>${item.count}</strong></div>`).join('')}</div><p class="small muted">Simple keyword grouping for this portfolio demonstration. It is not semantic clustering, validated themes, or sentiment analysis.</p>` }
     else if (payload.series) { const series = payload.series; const mean = series.reduce((s, item) => s + item.value, 0) / series.length; const isControl = payload.kind === 'process-control-drift'; const signals = payload.signals ?? []; const details = isControl ? `<div class="result-stat"><small>Later points outside control limits</small><strong>${signals.length}</strong><small>Limits ${fmt(payload.lowerLimit)} to ${fmt(payload.upperLimit)}</small></div>` : `<div class="result-stat"><small>Candidate shift</small><strong>${esc(payload.splitDate ?? 'No split')}</strong><small>Mean change ${fmt(payload.meanChange ?? 0)}</small></div>`; body = `<div class="result-stats"><div class="result-stat"><small>Observed dates</small><strong>${fmt(series.length)}</strong></div><div class="result-stat"><small>Overall mean</small><strong>${fmt(mean)}</strong></div>${details}</div><div class="bar-list">${series.filter((_, index) => index % 8 === 0 || index === series.length - 1).map((item) => `<div class="bar-row"><span>${item.date}</span><div class="bar-track"><i style="width:${Math.max(4, Math.min(item.value / Math.max(...series.map((point) => point.value)) * 100, 100))}%"></i></div><strong>${fmt(item.value)}</strong></div>`).join('')}</div><p class="small muted">${esc(payload.note)} This visual is descriptive; it does not establish a cause.</p>` }
     else if (payload.findings) body = `<div class="result-stats"><div class="result-stat"><small>Rows reviewed</small><strong>${fmt(payload.rows)}</strong></div><div class="result-stat"><small>Fields</small><strong>${payload.fields}</strong></div><div class="result-stat"><small>Blank cells</small><strong>${fmt(payload.missingCells)}</strong></div></div><div class="callout" style="margin-top:13px">This review describes observed data and recorded quality clues. It does not run the other methods or invent business interpretations.</div>`
     else if (payload.series === undefined && payload.findings === undefined && payload.entries === undefined && payload.columns === undefined && payload.topics === undefined) body = `<pre class="small" style="white-space:pre-wrap">${esc(JSON.stringify(payload, null, 2))}</pre>`
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 04 · INTERACTIVE RESULTS</span><h2>${esc(result.title)}</h2><p>Calculated locally from ${fmt(result.scope)} rows in <strong>${esc(result.source)}</strong>.</p></div><span class="tag ready">COMPLETED</span></div><div class="timeline">${['Overview','Profile','Quality','Preparation','Analysis','Results'].map((step, index) => `<button class="${index === 5 ? 'active' : ''}" data-goto="${['overview','profile','quality','preparation','analysis','results'][index]}">${String(index + 1).padStart(2, '0')} · ${step}</button>`).join('')}</div><div class="surface"><div class="section-heading"><div><h3>What the calculation found</h3><p>Source: ${esc(result.source)} · ${new Date(result.createdAt).toLocaleString()}</p></div><button class="button" data-action="export-result">Download result JSON ↓</button></div>${body}<div class="callout amber" style="margin-top:16px">Interpret results in context. Synthetic sample values are for demonstrating the interface and are not real-world conclusions.</div></div><div class="button-row"><button class="button dark" data-action="analysis">← Back to analysis plan</button><button class="button" data-action="overview">Return to overview</button></div>`
+    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 03 · CALCULATED RESULTS</span><h2>${esc(result.title)}</h2><p>Calculated locally from ${fmt(result.scope)} rows in <strong>${esc(result.source)}</strong> · v${result.version} · ${result.version === version ? 'current version' : 'older version — rerun for current data'}.</p></div><span class="tag ready">CALCULATED LOCALLY</span></div><div class="timeline">${['Overview','Profile','Quality','Preparation','Analysis','Results'].map((step, index) => `<button class="${index === 5 ? 'active' : ''}" data-goto="${['overview','profile','quality','preparation','analysis','results'][index]}">${step}</button>`).join('')}</div><div class="surface"><div class="section-heading"><div><h3>What the calculation found</h3><p>Source: ${esc(result.source)} · ${new Date(result.createdAt).toLocaleString()}</p></div><button class="button" data-action="export-result">Download result JSON ↓</button></div>${body}<div class="callout amber" style="margin-top:16px">Interpret results in context. Synthetic sample values are for demonstrating the interface and are not real-world conclusions.</div></div><div class="button-row"><button class="button dark" data-action="analysis">← Back to analysis plan</button><button class="button" data-action="overview">Return to overview</button></div>`
+  }
+  function renderEvidence() {
+    return '<div class="section-heading"><div><h2>Calculation evidence</h2><p>Saved runs retain their original source and version. Up to 20 runs are stored locally.</p></div></div>' + (saved.length ? saved.map(r => '<article class="surface"><span class="tag ' + (r.version === version ? 'ready' : 'limited') + '">' + (r.version === version ? 'CURRENT VERSION' : 'OLDER VERSION') + '</span><h3>' + esc(r.title) + '</h3><p class="small">' + esc(r.source) + ' · v' + r.version + ' · ' + r.scope + ' rows · ' + esc(new Date(r.createdAt).toLocaleString()) + '</p><button class="button" data-open="' + r.id + '">Inspect saved result</button></article>').join('') : '<div class="surface empty-state"><strong>No evidence yet</strong>Run an eligible analysis to save its calculation and source version.<button class="button" data-goto="analysis">Choose an analysis</button></div>')
+  }
+  function evidenceSummary(r) {
+    const p = r.payload
+    if (p.columns) return p.columns.map(c => c.name + ': ' + (c.examples ? c.count + ' values flagged for review' : c.median !== undefined ? 'median ' + fmt(c.median) : 'mean ' + fmt(c.mean))).join('; ')
+    if (p.entries) return p.entries.length + ' observed groups summarized using ' + p.valueField + '.'
+    if (p.topics) return p.topics.map(t => t.label + ': ' + t.count).join('; ')
+    if (p.signals) return p.signals.length + ' later observations fell outside the declared control limits.'
+    if (p.splitDate) return 'Candidate mean shift at ' + p.splitDate + '; observed mean change ' + fmt(p.meanChange) + '.'
+    return p.rows + ' records reviewed; ' + p.missingCells + ' blank cells observed.'
+  }
+  function renderInsights() {
+    const current = saved.filter(r => r.version === version)
+    return '<div class="section-heading"><div><h2>What the evidence supports</h2><p>Rule-based summaries of completed calculations. No AI response is simulated or generated.</p></div></div>' + (current.length ? current.map(r => '<article class="surface"><span class="tag ready">COMPLETED CALCULATION</span><h3>' + esc(r.title) + '</h3><p class="small">This run inspected ' + r.scope + ' rows from ' + esc(r.source) + ' v' + r.version + '. ' + esc(evidenceSummary(r)) + ' Inspect its evidence before drawing a business conclusion.</p><button class="button" data-open="' + r.id + '">Inspect evidence</button></article>').join('') : '<div class="surface empty-state"><strong>No current-version insights</strong>Complete an analysis on this version first.<button class="button" data-goto="analysis">Go to analysis plan</button></div>')
+  }
+  function renderRecommendations() {
+    const q = analyzeQuality()
+    return '<div class="section-heading"><div><h2>Suggested next steps</h2><p>Rule-based guidance, not executed actions or AI advice.</p></div></div><div class="surface"><span class="tag limited">PROPOSED · NOT EXECUTED</span><h3>Review the source before interpreting results</h3><p class="small">' + q.duplicates + ' exact duplicate rows and ' + q.p.missing + ' blank cells observed. Confirm field meanings and review quality findings before deciding on preparation.</p><div class="button-row"><button class="button" data-goto="profile">Review meanings</button><button class="button" data-goto="preparation">Review proposed preparation</button></div></div><div class="surface"><h3>Keep conclusions tied to a version</h3><p class="small">After preparation, rerun analyses on the new version. Older evidence stays available for comparison.</p><button class="button" data-goto="evidence">Review saved evidence</button></div>'
+  }
+  function renderDeliverables() {
+    const current = saved.filter(r => r.version === version)
+    return '<div class="section-heading"><div><h2>Deliverables</h2><p>Real local downloads. No server-side report generation or upload.</p></div></div><div class="surface report-preview"><span class="eyebrow purple">REPORT PREVIEW · CURRENT VERSION</span><h2>Investigation report</h2><p>' + esc(datasetName) + ' · v' + version + ' · ' + activeRows().length + ' records</p><p class="small">' + profile().columns.length + ' fields · ' + profile().missing + ' blank cells · ' + current.length + ' completed runs on this version.</p><h3>Included calculations</h3>' + (current.length ? '<ul>' + current.map(r => '<li>' + esc(r.title) + ' · ' + r.scope + ' rows</li>').join('') + '</ul>' : '<p class="small">No current-version calculation is available yet.</p>') + '<div class="callout">Synthetic sample data is illustrative. CSV results are calculated from your local file. This report does not infer causes or business decisions.</div><div class="button-row"><button class="button primary" data-report ' + (!current.length ? 'disabled' : '') + '>Download investigation JSON</button><button class="button" data-goto="analysis">' + (current.length ? 'Add another calculation' : 'Run an analysis to enable report') + '</button></div></div>'
   }
   function bindContent() {
+    content.querySelectorAll('[data-confirm]').forEach(el => el.addEventListener('click', () => { meanings[el.dataset.confirm] = true; render(); toast('Field meaning confirmed by you.') }))
+    content.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => { result = saved.find(r => r.id === el.dataset.open); go('results') }))
+    content.querySelectorAll('[data-report]').forEach(el => el.addEventListener('click', () => { download('prepstack-investigation-v' + version + '.json', JSON.stringify({ dataset: datasetName, version, rowCount: activeRows().length, meanings, analyses: saved.filter(r => r.version === version), note: 'Local demo export; no causal inference.' }, null, 2), 'application/json'); toast('Investigation JSON download requested.') }))
     content.querySelectorAll('[data-action="start"]').forEach((el) => el.addEventListener('click', () => go('profile')))
     content.querySelectorAll('[data-action="upload"]').forEach((el) => el.addEventListener('click', () => $('#fileInput').click()))
     content.querySelectorAll('[data-action="analysis"]').forEach((el) => el.addEventListener('click', () => go('analysis')))
@@ -299,10 +354,10 @@
       if (!goals.length) goals = ['explore']
       render()
     }))
-    content.querySelectorAll('[data-run]').forEach((el) => el.addEventListener('click', () => runMethod(el.dataset.run)))
+    content.querySelectorAll('[data-run]').forEach((el) => el.addEventListener('click', async () => { el.disabled = true; el.textContent = 'Calculating locally…'; content.setAttribute('aria-busy','true'); await new Promise(resolve => setTimeout(resolve, 180)); try { runMethod(el.dataset.run) } catch { toast('Calculation failed. Review your data and try again.'); render() } finally { content.removeAttribute('aria-busy') } }))
     content.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => go(el.dataset.goto)))
     content.querySelectorAll('[data-action="apply-cleaning"]').forEach((el) => el.addEventListener('click', applyCleaning))
-    content.querySelectorAll('[data-action="undo-cleaning"]').forEach((el) => el.addEventListener('click', () => { cleanedRows = null; preparationDone = false; toast('Original in-memory source restored.'); render() }))
+    content.querySelectorAll('[data-action="undo-cleaning"]').forEach((el) => el.addEventListener('click', () => { cleanedRows = null; version += 1; preparationDone = false; toast('Original in-memory source restored.'); render() }))
     content.querySelectorAll('[data-action="export-result"]').forEach((el) => el.addEventListener('click', exportResult))
   }
   function applyCleaning() {
@@ -311,7 +366,8 @@
     let next = activeRows().map((row) => ({ ...row }))
     if (selected.includes('duplicates')) { const seen = new Set(); next = next.filter((row) => { const key = JSON.stringify(row); if (seen.has(key)) return false; seen.add(key); return true }) }
     if (selected.includes('trim')) next = next.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value.trim()])))
-    cleanedRows = next; preparationDone = true; toast(`Preview updated to ${next.length.toLocaleString()} rows. Source is unchanged.`); render()
+    if (JSON.stringify(next) === JSON.stringify(activeRows())) { toast('No supported change was applied. Blank values remain unchanged.'); return }
+    version += 1; cleanedRows = next; preparationDone = true; toast(`Preview updated to ${next.length.toLocaleString()} rows. Source is unchanged.`); render()
   }
   function exportResult() {
     if (!result) return
@@ -329,16 +385,19 @@
       if (file.size > 10 * 1024 * 1024) throw new Error('Choose a CSV under 10 MB for this browser demo.')
       const parsed = parseCsv(await file.text())
       if (!parsed.length) throw new Error('The CSV contains a header but no data rows.')
-      rows = parsed; cleanedRows = null; preparationDone = false; result = null; fileName = file.name; datasetName = file.name
+      version += 1; meanings = {}; rows = parsed; cleanedRows = null; preparationDone = false; result = null; fileName = file.name; datasetName = file.name
       toast(`Loaded ${parsed.length.toLocaleString()} rows from ${file.name}. The file stayed in this browser.`); go('profile')
     } catch (error) { toast(error instanceof Error ? error.message : 'Could not read this CSV.') }
     event.target.value = ''
   })
-  $('#resetDemo').addEventListener('click', () => { rows = makeSampleRows(); cleanedRows = null; result = null; goals = ['explore']; view = 'overview'; fileName = ''; datasetName = 'Service quality · sample'; preparationDone = false; location.hash = 'overview'; toast('Sample workspace reset.'); render() })
+  $('#resetDemo').addEventListener('click', () => { version = 1; saved = []; meanings = {}; rows = makeSampleRows(); cleanedRows = null; result = null; goals = ['explore']; view = 'overview'; fileName = ''; datasetName = 'Service quality · sample'; preparationDone = false; location.hash = 'overview'; toast('Sample workspace reset.'); render() })
   $('#exportButton').addEventListener('click', () => {
     if (result) exportResult()
     else download('prepstack-portfolio-demo-summary.json', JSON.stringify({ title: 'PREPSTACK browser-only portfolio demo', dataset: datasetName, rowCount: activeRows().length, profile: profile().columns.map(({ name, type, missing, distinct }) => ({ name, type, missing, distinct })), goals, note: 'No data leaves the browser.' }, null, 2), 'application/json')
   })
+  $('#saveWorkspace').addEventListener('click', async () => { const button = $('#saveWorkspace'); button.disabled = true; button.textContent = 'Saving…'; await new Promise(resolve => setTimeout(resolve, 150)); persist(); button.disabled = false; button.textContent = 'Save workspace'; toast(persistenceError || 'Workspace saved locally on this device.'); if(persistenceError) render() })
+  $('#mode').addEventListener('change', event => { mode = event.target.value; render(); toast('Presentation updated. Calculations are unchanged.') })
+  window.addEventListener('hashchange', () => { const next = location.hash.slice(1); if (Object.hasOwn(titles, next) && next !== view) { view = next; render() } })
   const hashView = location.hash.slice(1)
   if (Object.hasOwn(titles, hashView)) view = hashView
   render()

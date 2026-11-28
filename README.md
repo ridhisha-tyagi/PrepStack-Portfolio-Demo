@@ -29,6 +29,18 @@ Deploy the contents of this folder as a static site (the publish/root directory 
 
 ## Boundaries
 
-This is a portfolio experience, not a deployable copy of the PrepStack production application. It has no authentication, durable workspaces, API, database, background jobs, multi-file joining, or server-side report generation. The method list is a focused showcase rather than the full analysis catalogue. CSV processing is limited to 10 MB, and date/type recognition is intentionally lightweight. The text-topic view uses simple keyword rules; it is not semantic clustering or PREPSTACK's production text-analysis engine. Results are clearly framed as browser-only and illustrative.
+This is a portfolio experience, not a deployable copy of the PrepStack production application. It has no authentication, API, database, background jobs, multi-file joining, or server-side report generation. The workspace persists in localStorage on this browser, subject to browser quotas and storage availability. The method list is a focused showcase rather than the full analysis catalogue. CSV processing is limited to 10 MB, and date/type recognition is intentionally lightweight. The text-topic view uses simple keyword rules; it is not semantic clustering or PREPSTACK's production text-analysis engine. Results are clearly framed as browser-only and illustrative.
 
 The page has no external runtime dependencies and can be hosted as static files.
+
+## Workspace experience
+
+Ten views cover Overview, Data Profile, Data Quality, Preparation, Analysis Plan, Results, Evidence, Insights, Recommendations, and Deliverables. The four stages are Data ingestion, Cleaning & preparation, Analysis, and Deliverables.
+
+Solopreneur, Business, and Data Analyst modes change presentation guidance only. Calculations use the same data and methods.
+
+The deterministic service-quality sample contains 180 records and seven fields. CSV imports are real local file reads, calculations execute in the browser, and JSON exports are real downloads. There is no simulated sign-in or AI service. Insights and recommendations are explicitly rule-based.
+
+Local storage retains the current dataset, prepared copy, field confirmations, presentation mode, goals, and up to 20 saved runs. Dataset changes increment the version; saved evidence retains its original version. Reset demo clears the saved investigation and restores the sample. A storage failure leaves the current tab usable and displays an export reminder. No passwords are collected or stored.
+
+Preparation currently supports exact duplicate removal and whitespace trimming. Blank-cell decisions remain unchanged. Field-meaning confirmation records the user’s review; it does not validate business semantics. Deliverable reports include only runs on the current version.

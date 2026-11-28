@@ -11,37 +11,37 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#overview" aria-label="PREPSTACK overview"><span class="brand-mark">✳</span><span>PREPSTACK</span><span class="version">PORTFOLIO</span></a>
+      <a class="brand" href="#overview" aria-label="PREPSTACK overview"><span class="brand-mark">✳</span><span>PREPSTACK</span><span class="version">DATA INTELLIGENCE</span></a>
       <div class="topbar-center"><span class="demo-pill"><i></i> FRONTEND DEMO</span><span class="slash">/</span><span id="datasetNameTop">Service quality · sample</span></div>
-      <div class="top-actions"><button class="quiet-button" id="resetDemo">Reset demo</button><span class="avatar">R</span><span class="user-label">Ridhisha</span></div>
+      <div class="top-actions"><button class="quiet-button" id="saveWorkspace">Save workspace</button><button class="quiet-button" id="resetDemo">Reset demo</button><label class="mode-label" for="mode">Presentation mode<select id="mode"><option>Solopreneur</option><option>Business</option><option selected>Data Analyst</option></select></label></div>
     </header>
     <div class="workspace">
       <aside class="sidebar">
         <div class="workspace-name"><div class="workspace-icon">L</div><div><strong>Portfolio workspace</strong><small>Interactive sample</small></div><span class="chevron">⌄</span></div>
         <div class="privacy-note"><span>✦</span><p><strong>Runs in your browser</strong><br />Files stay on this device. This demo does not connect to a server.</p></div>
-        <span class="side-label">YOUR WORKFLOW</span>
+        <span class="side-label">INVESTIGATION WORKSPACE</span>
         <nav id="nav">
-          <button class="nav-item active" data-view="overview"><span>⌂</span> Overview <b>01</b></button>
-          <button class="nav-item" data-view="profile"><span>▦</span> Data profile <b>02</b></button>
-          <button class="nav-item" data-view="quality"><span>◎</span> Data quality <b>03</b></button>
-          <button class="nav-item" data-view="preparation"><span>✣</span> Preparation <b>04</b></button>
-          <button class="nav-item" data-view="analysis"><span>⌁</span> Analysis plan <b>05</b></button>
-          <button class="nav-item" data-view="results"><span>▤</span> Results <b>06</b></button>
-        </nav>
-        <div class="sidebar-bottom"><span class="sidebar-orb">✳</span><div><strong>Make sense of your data</strong><small>One clear step at a time.</small></div></div>
+          <button class="nav-item active" data-view="overview"><span>⌂</span> Overview</button>
+          <button class="nav-item" data-view="profile"><span>▦</span> Data profile</button>
+          <button class="nav-item" data-view="quality"><span>◎</span> Data quality</button>
+          <button class="nav-item" data-view="preparation"><span>✣</span> Preparation</button>
+          <button class="nav-item" data-view="analysis"><span>⌁</span> Analysis plan</button>
+          <button class="nav-item" data-view="results"><span>▤</span> Results</button>
+        <button class="nav-item" data-view="evidence">Evidence</button><button class="nav-item" data-view="insights">Insights</button><button class="nav-item" data-view="recommendations">Recommendations</button><button class="nav-item" data-view="deliverables">Deliverables</button></nav>
+        <div class="sidebar-bottom"><span class="sidebar-orb">✳</span><div><strong>prep once, decide well!</strong><small>One clear step at a time.</small></div></div>
       </aside>
       <main class="main-area">
-        <div class="stage-banner"><div><span class="eyebrow">A CLEARER DATA JOURNEY</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
+        <div class="workflow" aria-label="Workflow stages"><span>01 Data ingestion</span><span>02 Cleaning &amp; preparation</span><span>03 Analysis</span><span>04 Deliverables</span></div><div class="stage-banner"><div><span class="eyebrow">prep once, decide well!</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
         <div class="stage-tabs" id="stageTabs">
           <button class="active" data-view="overview">Overview</button><button data-view="profile">Data profile</button><button data-view="quality">Quality</button><button data-view="preparation">Preparation</button><button data-view="analysis">Analysis</button><button data-view="results">Results</button>
-        </div>
-        <section class="content" id="content" aria-live="polite"></section>
+        <button class="" data-view="evidence">Evidence</button><button class="" data-view="insights">Insights</button><button class="" data-view="recommendations">Recommendations</button><button class="" data-view="deliverables">Deliverables</button></div>
+        <section tabindex="-1" class="content" id="content" aria-live="polite"></section>
         <footer class="footer"><span>PREPSTACK</span><span>Illustrative portfolio experience · browser-only processing</span><button id="exportButton">Export current view ↓</button></footer>
       </main>
     </div>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <input id="fileInput" type="file" accept=".csv,text/csv" hidden />
+  <input aria-label="Choose a local CSV file" id="fileInput" type="file" accept=".csv,text/csv" hidden />
   <script src="app.js"></script>
 </body>
 </html>
