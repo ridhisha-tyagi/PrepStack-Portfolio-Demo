@@ -2,7 +2,7 @@
 (() => {
   const $ = (selector) => document.querySelector(selector)
   const content = $('#content')
-  const nav = $('#nav')
+  const nav = $('#desktopSidebar')
   const titles = { overview: 'Overview', profile: 'Data profile', quality: 'Data quality', preparation: 'Preparation', analysis: 'Analysis plan', results: 'Results', evidence: 'Evidence', insights: 'Insights', recommendations: 'Recommendations', deliverables: 'Deliverables' }
   const goalOptions = [
     { id: 'explore', title: 'Explore data and find unusual patterns', detail: 'Profile the data, check distributions, surface unusual values, shifts, and themes.' },
@@ -40,7 +40,9 @@
   let saved = []
   let meanings = {}
   let persistenceError = ''
-  const storageKey = 'prepstack-workspace-v2'
+  let workspaceId = 'default'
+  try { workspaceId = JSON.parse(localStorage.getItem('prepstack-shell') || '{}').active || 'default' } catch {}
+  const storageKey = workspaceId === 'default' ? 'prepstack-workspace-v2' : 'prepstack-workspace-' + workspaceId
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
     if (stored && Array.isArray(stored.rows) && stored.rows.length && Array.isArray(stored.saved) && Number.isInteger(stored.version)) {
@@ -149,7 +151,7 @@
   function render() {
     document.title = `PREPSTACK — ${titles[view]} · Portfolio demo`
     $('#stageTitle').textContent = titles[view]
-    $('#datasetNameTop').textContent = datasetName
+
     $('#datasetBadge').textContent = fileName ? 'YOUR CSV' : 'SAMPLE DATA'
     document.querySelectorAll('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === view))
     const renderers = { overview: renderOverview, profile: renderProfile, quality: renderQuality, preparation: renderPreparation, analysis: renderAnalysis, results: renderResults, evidence: renderEvidence, insights: renderInsights, recommendations: renderRecommendations, deliverables: renderDeliverables }
@@ -163,8 +165,17 @@
     document.querySelectorAll('.workflow span').forEach((step, index) => { if (index === activeStage) step.setAttribute('aria-current','step'); else step.removeAttribute('aria-current') })
     content.querySelectorAll('pre').forEach(pre => { pre.style.whiteSpace = 'pre-wrap'; pre.style.overflowWrap = 'anywhere' })
     persist()
+    window.dispatchEvent(new CustomEvent('prepstack:render'))
   }
-  function go(next) { view = next; location.hash = next; render(); content.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function routeFor(next) { return (next === 'analysis' ? 'plan' : next) + ((next === 'results' || next === 'evidence') && result ? '?run=' + encodeURIComponent(result.id) : '') }
+  function go(next) { view = next === 'plan' ? 'analysis' : next; location.hash = routeFor(view); render(); content.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function readRoute() {
+    const [path, query] = location.hash.slice(1).split('?')
+    const next = path === 'plan' ? 'analysis' : path
+    const runId = new URLSearchParams(query || '').get('run')
+    if ((next === 'results' || next === 'evidence') && runId) result = saved.find(r => r.id === runId) || null
+    if (Object.hasOwn(titles, next)) view = next
+  }
   function metrics(p) { return `<div class="metrics"><div class="metric"><span>Records</span><strong>${fmt(p.rowCount)}</strong><small>observed rows</small></div><div class="metric"><span>Fields</span><strong>${p.columns.length}</strong><small>columns in this version</small></div><div class="metric"><span>Missing values</span><strong>${fmt(p.missing)}</strong><small>blank cells observed</small></div><div class="metric"><span>Numeric measures</span><strong>${p.numeric.length}</strong><small>excluding likely identifiers</small></div></div>` }
   function renderOverview() {
     const p = profile()
@@ -260,7 +271,7 @@
     selectedMethod = methodId
     result = { id: Date.now().toString(), version, method: methodId, title: method.title, payload, createdAt: new Date().toISOString(), source: datasetName, scope: data.length }
     saved.unshift(result); saved = saved.slice(0, 20)
-    view = 'results'; location.hash = 'results'; render(); toast(`${method.title} finished in your browser.`)
+    go('results'); toast(`${method.title} finished in your browser.`)
   }
   function grouped(data, groupField, valueField, kind) {
     const groups = new Map()
@@ -322,7 +333,7 @@
     return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 03 · CALCULATED RESULTS</span><h2>${esc(result.title)}</h2><p>Calculated locally from ${fmt(result.scope)} rows in <strong>${esc(result.source)}</strong> · v${result.version} · ${result.version === version ? 'current version' : 'older version — rerun for current data'}.</p></div><span class="tag ready">CALCULATED LOCALLY</span></div><div class="timeline">${['Overview','Profile','Quality','Preparation','Analysis','Results'].map((step, index) => `<button class="${index === 5 ? 'active' : ''}" data-goto="${['overview','profile','quality','preparation','analysis','results'][index]}">${step}</button>`).join('')}</div><div class="surface"><div class="section-heading"><div><h3>What the calculation found</h3><p>Source: ${esc(result.source)} · ${new Date(result.createdAt).toLocaleString()}</p></div><button class="button" data-action="export-result">Download result JSON ↓</button></div>${body}<div class="callout amber" style="margin-top:16px">Interpret results in context. Synthetic sample values are for demonstrating the interface and are not real-world conclusions.</div></div><div class="button-row"><button class="button dark" data-action="analysis">← Back to analysis plan</button><button class="button" data-action="overview">Return to overview</button></div>`
   }
   function renderEvidence() {
-    return '<div class="section-heading"><div><h2>Calculation evidence</h2><p>Saved runs retain their original source and version. Up to 20 runs are stored locally.</p></div></div>' + (saved.length ? saved.map(r => '<article class="surface"><span class="tag ' + (r.version === version ? 'ready' : 'limited') + '">' + (r.version === version ? 'CURRENT VERSION' : 'Earlier dataset version') + '</span><h3>' + esc(r.title) + '</h3><p class="small">' + esc(r.source) + ' · v' + r.version + ' · ' + r.scope + ' rows · ' + esc(new Date(r.createdAt).toLocaleString()) + '</p><button class="button" data-open="' + r.id + '">Inspect saved result</button></article>').join('') : '<div class="surface empty-state"><strong>No evidence yet</strong>Run an eligible analysis to save its calculation and source version.<button class="button" data-goto="analysis">Choose an analysis</button></div>')
+    return (result ? '<div class="surface selected-evidence"><span class="eyebrow">SELECTED RUN · ' + esc(result.id) + '</span><h3>' + esc(result.title) + '</h3><p class="small">' + esc(result.source) + ' · v' + result.version + ' · ' + result.scope + ' rows</p><button class="button" data-goto="results">Return to this result</button><details><summary>Inspect calculation payload</summary><pre>' + esc(JSON.stringify(result.payload,null,2)) + '</pre></details></div>' : '') + '<div class="section-heading"><div><h2>Calculation evidence</h2><p>Saved runs retain their original source and version. Up to 20 runs are stored locally.</p></div></div>' + (saved.length ? saved.map(r => '<article class="surface"><span class="tag ' + (r.version === version ? 'ready' : 'limited') + '">' + (r.version === version ? 'CURRENT VERSION' : 'Earlier dataset version') + '</span><h3>' + esc(r.title) + '</h3><p class="small">' + esc(r.source) + ' · v' + r.version + ' · ' + r.scope + ' rows · ' + esc(new Date(r.createdAt).toLocaleString()) + '</p><button class="button" data-open="' + r.id + '">Inspect saved result</button></article>').join('') : '<div class="surface empty-state"><strong>No evidence yet</strong>Run an eligible analysis to save its calculation and source version.<button class="button" data-goto="analysis">Choose an analysis</button></div>')
   }
   function evidenceSummary(r) {
     const p = r.payload
@@ -404,13 +415,13 @@
   })
   $('#saveWorkspace').addEventListener('click', async () => { const button = $('#saveWorkspace'); button.disabled = true; button.textContent = 'Saving…'; await new Promise(resolve => setTimeout(resolve, 150)); persist(); button.disabled = false; button.textContent = 'Save workspace'; toast(persistenceError || 'Workspace saved locally on this device.'); if(persistenceError) render() })
   $('#mode').addEventListener('change', event => { mode = event.target.value; render(); toast('Presentation updated. Calculations are unchanged.') })
-  window.addEventListener('hashchange', () => { const next = location.hash.slice(1); if (Object.hasOwn(titles, next) && next !== view) { view = next; render() } })
+  window.addEventListener('hashchange', () => { readRoute(); render() })
   const settingsDialog = $('#settingsDialog')
   $('#openSettings').addEventListener('click', () => { $('#themePreference').value = window.prepstackTheme.get(); $('#themeStatus').textContent = 'Preference applies across every workspace view.'; settingsDialog.showModal() })
   $('#closeSettings').addEventListener('click', () => settingsDialog.close())
   settingsDialog.addEventListener('close', () => $('#openSettings').focus())
   $('#themePreference').addEventListener('change', event => { const savedPreference = window.prepstackTheme.set(event.target.value); $('#themeStatus').textContent = savedPreference ? 'Appearance saved on this device.' : 'Appearance applied for this session. Local storage is unavailable.' })
-  const hashView = location.hash.slice(1)
-  if (Object.hasOwn(titles, hashView)) view = hashView
+  window.prepstackApp = { go, save: persist, state: () => ({ view, mode, version, datasetName, result, rows: activeRows().length, saved }) }
+  readRoute()
   render()
 })()

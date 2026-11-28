@@ -52,3 +52,13 @@ Preparation currently supports exact duplicate removal and whitespace trimming. 
 Open Appearance settings using the sun icon in the header. Light, Dark, and System preferences are saved separately under `prepstack-theme`; System tracks device color-scheme changes. `theme.js` applies the preference before the stylesheet paints. When local storage is unavailable, theme changes still work for the session and the dialog explains the saving limit. Resetting the sample preserves appearance.
 
 The native settings dialog supports Escape, modal keyboard focus, and focus return. Expandable preparation details compare source and prepared record counts. Data tables use focusable local scroll regions; action groups wrap and layouts stack on narrow screens. All existing workspace views share the system; this demo does not contain onboarding, authentication, or Agent screens.
+
+## Application shell
+
+The sticky 64px top bar provides workspace context, presentation mode, appearance, help, account preferences, and Agent access. The sidebar supports a persistent icon-rail preference, a collapsible shortcuts group, workspace switching, local workspace creation, onboarding review, and navigation for the current workflow stage. New workspaces start from the same deterministic sample and maintain independent datasets and saved analyses. The original default workspace storage is retained.
+
+`shell.js` manages the presentation shell; `app.js` owns data and calculations. Shell preferences and workspace names live in `prepstack-shell`; each additional workspace has its own `prepstack-workspace-<id>` storage entry. Workspace switching saves the current state and reloads into the selected workspace. Preferred names are local demo preferences, not authenticated identities.
+
+Supported routes are `#overview`, `#profile`, `#quality`, `#preparation`, `#plan`, `#results`, `#evidence`, `#insights`, `#recommendations`, and `#deliverables`. The legacy `#analysis` route still works. Results and Evidence add `?run=<id>` to preserve the selected calculation through browser history and reloads.
+
+At desktop widths the optional Agent occupies a separate 340px column. Below 1200px it becomes a modal drawer; below 650px workspace navigation also becomes a modal drawer. The Agent is clearly labeled scripted local guidance, with no external model or authentication. Closing it returns space to the center. Tables retain local horizontal scrolling.
