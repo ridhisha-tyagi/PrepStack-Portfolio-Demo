@@ -31,7 +31,7 @@ Deploy the contents of this folder as a static site (the publish/root directory 
 
 This is a portfolio experience, not a deployable copy of the PrepStack production application. It has no authentication, API, database, background jobs, multi-file joining, or server-side report generation. The workspace persists in localStorage on this browser, subject to browser quotas and storage availability. The method list is a focused showcase rather than the full analysis catalogue. CSV processing is limited to 10 MB, and date/type recognition is intentionally lightweight. The text-topic view uses simple keyword rules; it is not semantic clustering or PREPSTACK's production text-analysis engine. Results are clearly framed as browser-only and illustrative.
 
-The page has no external runtime dependencies and can be hosted as static files.
+The application has no external JavaScript dependencies and can be hosted as static files. Noto Sans is loaded from Google Fonts, with Arial/sans-serif fallback when unavailable.
 
 ## Workspace experience
 
@@ -44,3 +44,11 @@ The deterministic service-quality sample contains 180 records and seven fields. 
 Local storage retains the current dataset, prepared copy, field confirmations, presentation mode, goals, and up to 20 saved runs. Dataset changes increment the version; saved evidence retains its original version. Reset demo clears the saved investigation and restores the sample. A storage failure leaves the current tab usable and displays an export reminder. No passwords are collected or stored.
 
 Preparation currently supports exact duplicate removal and whitespace trimming. Blank-cell decisions remain unchanged. Field-meaning confirmation records the user’s review; it does not validate business semantics. Deliverable reports include only runs on the current version.
+
+## Visual system and appearance
+
+`styles.css` contains semantic light and dark tokens for the shell, work area, surfaces, controls, chart labels, status pills, tables, alerts, and dialogs. Typography uses Noto Sans with Arial/sans-serif fallback: 12px captions, 14px metadata, 16px body, 20px section headings, and 28–34px page headings. Navigation uses inline SVG line icons with no icon-library runtime.
+
+Open Appearance settings using the sun icon in the header. Light, Dark, and System preferences are saved separately under `prepstack-theme`; System tracks device color-scheme changes. `theme.js` applies the preference before the stylesheet paints. When local storage is unavailable, theme changes still work for the session and the dialog explains the saving limit. Resetting the sample preserves appearance.
+
+The native settings dialog supports Escape, modal keyboard focus, and focus return. Expandable preparation details compare source and prepared record counts. Data tables use focusable local scroll regions; action groups wrap and layouts stack on narrow screens. All existing workspace views share the system; this demo does not contain onboarding, authentication, or Agent screens.
