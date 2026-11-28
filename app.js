@@ -421,7 +421,7 @@
   $('#closeSettings').addEventListener('click', () => settingsDialog.close())
   settingsDialog.addEventListener('close', () => $('#openSettings').focus())
   $('#themePreference').addEventListener('change', event => { const savedPreference = window.prepstackTheme.set(event.target.value); $('#themeStatus').textContent = savedPreference ? 'Appearance saved on this device.' : 'Appearance applied for this session. Local storage is unavailable.' })
-  window.prepstackApp = { go, save: persist, state: () => ({ view, mode, version, datasetName, result, rows: activeRows().length, saved }) }
+  window.prepstackApp = { go, save: persist, applyOnboarding(context) { mode=context.mode; const mapping={explore:'explore',performance:'performance',compare:'compare',customer:'performance',product:'feature'}; goals=[...new Set(context.goals.map(id=>mapping[id]).filter(Boolean))]; if(!goals.length) goals=['explore']; render() }, state: () => ({ view, mode, version, datasetName, result, rows: activeRows().length, saved }) }
   readRoute()
   render()
 })()

@@ -51,7 +51,7 @@ Preparation currently supports exact duplicate removal and whitespace trimming. 
 
 Open Appearance settings using the sun icon in the header. Light, Dark, and System preferences are saved separately under `prepstack-theme`; System tracks device color-scheme changes. `theme.js` applies the preference before the stylesheet paints. When local storage is unavailable, theme changes still work for the session and the dialog explains the saving limit. Resetting the sample preserves appearance.
 
-The native settings dialog supports Escape, modal keyboard focus, and focus return. Expandable preparation details compare source and prepared record counts. Data tables use focusable local scroll regions; action groups wrap and layouts stack on narrow screens. All existing workspace views share the system; this demo does not contain onboarding, authentication, or Agent screens.
+The native settings dialog supports Escape, modal keyboard focus, and focus return. Expandable preparation details compare source and prepared record counts. Data tables use focusable local scroll regions; action groups wrap and layouts stack on narrow screens. All workspace views, the welcome/onboarding journey, demo account screens, and the scripted Agent share the system.
 
 ## Application shell
 
@@ -62,3 +62,11 @@ The sticky 64px top bar provides workspace context, presentation mode, appearanc
 Supported routes are `#overview`, `#profile`, `#quality`, `#preparation`, `#plan`, `#results`, `#evidence`, `#insights`, `#recommendations`, and `#deliverables`. The legacy `#analysis` route still works. Results and Evidence add `?run=<id>` to preserve the selected calculation through browser history and reloads.
 
 At desktop widths the optional Agent occupies a separate 340px column. Below 1200px it becomes a modal drawer; below 650px workspace navigation also becomes a modal drawer. The Agent is clearly labeled scripted local guidance, with no external model or authentication. Closing it returns space to the center. Tables retain local horizontal scrolling.
+
+## Welcome, demo session, and onboarding
+
+`journey.js` provides Welcome, Sign in, Create your account, Verify your email, and Reset your password screens. These are explicit demo previews: the email is fixed to `demo@prepstack.test`, the password is `demo`, and the verification code is `123456`. No authentication request, email, credential storage, or real password reset occurs. Account inputs are never serialized; the password is cleared after validation. A simple `active` marker in sessionStorage represents the demo session. Sign out is available in account preferences.
+
+Five onboarding steps capture mode, role, work area, goal areas (multi-select), a specific question, a custom goal, and preferred name. Each is a separate field in `prepstack-onboarding-v1`. Continue validates and saves progress; failed writes retain in-memory answers and offer retry. Saved answers and progress restore after reload. Review onboarding is available in the workspace sidebar. The specific question can be entered directly without selecting Other. New goal areas can be added to the goal registry.
+
+Mode affects presentation; selected goal areas map to existing method groups, with field-based eligibility checks still required. Role, work area, specific question, custom goal, and name are context, not observed dataset evidence or inferred business semantics. The name is used only in addressing the user and in the avatar; it is not part of method matching.

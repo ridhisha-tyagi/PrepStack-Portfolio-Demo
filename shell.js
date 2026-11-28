@@ -39,7 +39,7 @@
     if(b.hasAttribute('data-new')){$('#createWorkspace').disabled=false;$('#createWorkspace').textContent='Create workspace';$('#workspaceForm').reset();$('#workspaceValidation').textContent='';$('#workspaceName').removeAttribute('aria-invalid');openDialog('workspaceDialog')}
     if(b.hasAttribute('data-workspace')&&b.dataset.workspace!==prefs.active){app.save();const old=prefs.active;prefs.active=b.dataset.workspace;if(savePrefs()){location.hash='overview';location.reload()}else{prefs.active=old;b.textContent='Switch failed: local storage unavailable'}}
     if(b.hasAttribute('data-help'))openDialog('helpDialog')
-    if(b.hasAttribute('data-onboarding'))openDialog('onboardingDialog')
+    if(b.hasAttribute('data-onboarding')){if($('#navigationDrawer').open)$('#navigationDrawer').close();window.dispatchEvent(new CustomEvent('prepstack:review-onboarding'))}
     if(b.hasAttribute('data-account')){$('#preferredName').value=prefs.name;openDialog('accountDialog')}
     if(b.hasAttribute('data-agent-close'))closeAgent()
   })
@@ -52,5 +52,6 @@
   window.addEventListener('prepstack:render',refresh)
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){document.querySelectorAll('.workspace-menu').forEach(m=>m.hidden=true);document.querySelectorAll('[data-workspace-menu]').forEach(b=>b.setAttribute('aria-expanded','false'))}})
   document.addEventListener('click',event=>{if(!event.target.closest('.workspace-switcher')){document.querySelectorAll('.workspace-menu').forEach(menu=>menu.hidden=true);document.querySelectorAll('[data-workspace-menu]').forEach(button=>button.setAttribute('aria-expanded','false'))}})
+  window.prepstackShell = { setName(name) { prefs.name=name; const saved=savePrefs(); refresh(); return saved } }
   refresh()
 })()
