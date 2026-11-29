@@ -52,3 +52,23 @@ input:not([type=checkbox]):not([type=file]),select,textarea{max-width:100%;min-h
 .screen-heading > .action-group{flex:0 1 auto;justify-content:flex-end;margin:0}
 .surface > .action-group:last-child{margin-bottom:0}
 @media(max-width:650px){.screen-heading.section-heading{gap:16px}.screen-heading-copy{flex-basis:100%}.screen-heading > .action-group{width:100%;justify-content:flex-start}.action-group > .button{flex:0 1 auto}}
+/* Priority 2: interactive boundaries, semantic status colors, in-flow mobile mode. */
+:root{--control-border:#8c8095;--neutral-bg:var(--surface-soft);--neutral-text:var(--muted);--neutral-border:var(--border)}
+:root[data-theme=dark]{--control-border:#82768e}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{border-color:var(--control-border)}
+.button:not(.primary):not(.dark):not(.text),.quiet-button{border-color:var(--control-border)}
+input:not([type=checkbox]):not([type=radio]):not([type=file]):hover,select:hover,textarea:hover{border-color:var(--accent)}
+input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--danger)}
+.tag.neutral{background:var(--neutral-bg);color:var(--neutral-text);border:1px solid var(--neutral-border)}
+.tag.neutral:before{content:'○'}
+.tag.eligible,.tag.approved{background:var(--info-bg);color:var(--info);border:1px solid transparent}
+.tag.eligible:before{content:'○'}.tag.approved:before{content:'✓'}
+@media(max-width:650px){
+ .topbar{height:auto;min-height:64px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 12px;padding:12px 16px}
+ .topbar>.mobile-nav-toggle{grid-column:1;grid-row:1}
+ .topbar>.brand{grid-column:2;grid-row:1;min-width:0}
+ .topbar>.top-actions{grid-column:1 / -1;width:100%;min-width:0;margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ .top-actions .mode-label{position:static;inset:auto;z-index:auto;display:grid;gap:4px;width:auto;min-width:0;margin-left:auto;font-size:12px}
+ .top-actions .mode-label select{width:auto;max-width:100%;min-width:140px;min-height:36px;font-size:12px}
+ .main-area{padding-top:24px}
+}
