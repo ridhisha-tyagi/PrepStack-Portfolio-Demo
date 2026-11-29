@@ -10,8 +10,9 @@
     {title:'Analysis',views:[['analysis','Analysis Plan','chart'],['results','Results','chart'],['evidence','Evidence','file'],['insights','Insights','check'],['recommendations','Recommendations','check']]},
     {title:'Deliverables',views:[['deliverables','Deliverables','file']]}
   ]
-  let prefs = {active:'default',collapsed:false,shortcuts:true,name:'Ridhisha',workspaces:[{id:'default',name:'Portfolio workspace'}]}
+  let prefs = {active:'default',collapsed:false,shortcuts:true,name:'Ridhisha',workspaces:[{id:'default',name:'My workspace'}]}
   try { const stored=JSON.parse(localStorage.getItem('prepstack-shell')||'null'); if(stored && Array.isArray(stored.workspaces) && stored.workspaces.some(w=>w.id===stored.active)) prefs={...prefs,...stored} } catch {}
+  const defaultWorkspace=prefs.workspaces.find(w=>w.id==='default');if(defaultWorkspace?.name==='Portfolio workspace')defaultWorkspace.name='My workspace'
   let agentOpen=false
   let messages=[]
   const tablet=window.matchMedia('(max-width:1199px)')
@@ -33,7 +34,7 @@
     if(b.dataset.close)$('#'+b.dataset.close).close()
     if(b.hasAttribute('data-shell-view')){app.go(b.dataset.shellView);if($('#navigationDrawer').open)$('#navigationDrawer').close()}
     if(b.hasAttribute('data-stage'))app.go(stages[Number(b.dataset.stage)].views[0][0])
-    if(b.hasAttribute('data-upload')){if($('#navigationDrawer').open)$('#navigationDrawer').close();app.go('profile');$('#fileInput').click()}
+    if(b.hasAttribute('data-upload')){if($('#navigationDrawer').open)$('#navigationDrawer').close();app.openUpload()}
     if(b.hasAttribute('data-collapse')){prefs.collapsed=!prefs.collapsed;savePrefs();refresh();$('#desktopSidebar [data-collapse]').focus()}
     if(b.hasAttribute('data-workspace-menu')){const menu=b.parentElement.querySelector('.workspace-menu');menu.hidden=!menu.hidden;b.setAttribute('aria-expanded',String(!menu.hidden))}
     if(b.hasAttribute('data-new')){$('#createWorkspace').disabled=false;$('#createWorkspace').textContent='Create workspace';$('#workspaceForm').reset();$('#workspaceValidation').textContent='';$('#workspaceName').removeAttribute('aria-invalid');openDialog('workspaceDialog')}

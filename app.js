@@ -1,427 +1,114 @@
-/* Standalone PREPSTACK portfolio experience. All parsing, state, and calculations stay in this browser tab. */
+/* Connected, browser-local investigation. Synthetic data is labeled at its source. */
 (() => {
-  const $ = (selector) => document.querySelector(selector)
-  const content = $('#content')
-  const nav = $('#desktopSidebar')
-  const titles = { overview: 'Overview', profile: 'Data profile', quality: 'Data quality', preparation: 'Preparation', analysis: 'Analysis plan', results: 'Results', evidence: 'Evidence', insights: 'Insights', recommendations: 'Recommendations', deliverables: 'Deliverables' }
-  const goalOptions = [
-    { id: 'explore', title: 'Explore data and find unusual patterns', detail: 'Profile the data, check distributions, surface unusual values, shifts, and themes.' },
-    { id: 'performance', title: 'Track KPIs and performance over time', detail: 'Summarize measures and compare what changes across observed dates.' },
-    { id: 'compare', title: 'Compare groups or examine relationships', detail: 'Compare observed measures across categories without claiming cause.' },
-    { id: 'feature', title: 'Measure feature or product use', detail: 'Review activity, engagement, and usage trends where the fields support them.' },
-  ]
-  const methodCatalog = [
-    { id: 'exploratory-data-review', title: 'Explore the dataset', group: 'explore', needs: [], explain: 'A grounded first look at the fields, observed data, quality findings, and relevant analyses.' },
-    { id: 'numeric-profile', title: 'Summarize numeric fields', group: 'explore performance compare', needs: ['numeric'], explain: 'Observed counts, ranges, missing values, and averages for numeric measures.' },
-    { id: 'distribution-quantiles', title: 'Review numeric distributions', group: 'explore', needs: ['numeric'], explain: 'Quartiles and spread for numeric fields, with blanks counted separately.' },
-    { id: 'anomaly-detection', title: 'Screen for unusual numeric values', group: 'explore', needs: ['numeric'], explain: 'A robust screen that flags candidates for a person to review; a flag is not proof of an error.' },
-    { id: 'change-point-analysis', title: 'Look for a possible shift over time', group: 'explore performance', needs: ['date', 'numeric'], explain: 'An exploratory scan for a single change in the observed mean.' },
-    { id: 'process-control-drift', title: 'Check for process drift', group: 'explore', needs: ['date', 'numeric', '60dates'], explain: 'An Individuals chart needs at least 60 baseline dates and later observations to monitor.' },
-    { id: 'open-text-theme-analysis', title: 'Group recurring text topics', group: 'explore', needs: ['text'], explain: 'An illustrative browser-side keyword grouping of repeated feedback phrases.' },
-    { id: 'date-comparison', title: 'Summarize a measure over time', group: 'performance feature', needs: ['date', 'numeric'], explain: 'Counts and numeric summaries across observed dates.' },
-    { id: 'category-comparison', title: 'Compare values across groups', group: 'compare performance feature', needs: ['numeric', 'category'], explain: 'Descriptive totals, counts, ranges, and means for each observed group.' },
-    { id: 'feature-engagement-analysis', title: 'Summarize feature activity', group: 'feature', needs: ['text', 'numeric'], explain: 'A selected activity signal can be summarized only when fields represent logged usage.' },
-  ]
+  const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+  const number=v=>Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}), money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(v)
+  const headings={overview:'Overview',profile:'Data Profile',quality:'Data Quality',preparation:'Preparation',analysis:'Analysis Plan',results:'Results',evidence:'Evidence',insights:'Insights',recommendations:'Recommendations',deliverables:'Deliverables'}
+  const methods={category:{title:'Category comparison',needs:['category','numeric'],why:'Compare revenue across observed product categories.',limits:'Descriptive totals only. Returns and discounts need business confirmation.'},date:{title:'Date comparison',needs:['date','numeric'],why:'Compare revenue across observed months.',limits:'Monthly totals are not adjusted for trading days or seasonality.'},numeric:{title:'Numeric profile',needs:['numeric'],why:'Understand the spread of Units and Revenue.',limits:'Observed summaries do not explain causes.'},retention:{title:'Customer retention',needs:['customer'],why:'Customer activity and retention is an established goal area.',limits:'Order IDs identify orders, not customers.'}}
+  function fixture(){const products=[['Notebook','Stationery',120],['Desk lamp','Home',950],['T-shirt','Apparel',650],['Headphones','Electronics',1800],['Coffee','Grocery',380]];const rows=Array.from({length:1000},(_,i)=>{const [p,c,price]=products[i%5],units=1+(i*7%6);return {'Order ID':'ORD-'+String(i+1).padStart(4,'0'),'Order date':new Date(Date.UTC(2025,i%6,1+(Math.floor(i/6)%28))).toISOString().slice(0,10),Product:p,Category:i<8?' '+c+' ':c,Region:i<12?'':['North','South','East','West'][i%4],Units:String(units),Revenue:String(units*price),Status:i%17===0?'Returned':'Completed'}});return {id:'retail',name:'Retail orders',synthetic:true,source:'Deterministic synthetic demo fixture',versions:[{id:1,rows,synthetic:true,source:'Deterministic synthetic demo fixture',createdAt:'2025-07-01T00:00:00Z',operations:[]}],selected:1,roles:{},decisions:{},contribution:'no',contract:{},relationships:[]}}
+  let workspaceId='default';try{workspaceId=JSON.parse(localStorage.getItem('prepstack-shell')||'{}').active||'default'}catch{}
+  const storageKey='prepstack-investigation-v1-'+workspaceId
+  let state={investigationId:workspaceId+':retail-investigation',investigationTitle:'Retail performance investigation',datasets:[fixture()],datasetId:'retail',saved:[],selectedRun:null,mode:'Data Analyst',goal:'Compare retail performance',question:'How does revenue vary by category and month?',rules:[]}
+  try{const s=JSON.parse(localStorage.getItem(storageKey)||'null');if(s&&s.datasets?.length)state=s}catch{}
+  state.datasets.forEach(d=>d.versions.forEach(v=>{v.synthetic??=d.synthetic;v.source??=d.source}))
+  const Saved=window.PrepstackSaved
+  state.investigationId??=workspaceId+':retail-investigation'
+  state.investigationTitle??='Retail performance investigation'
+  state.saved=state.saved.map(r=>{const d=state.datasets.find(d=>d.id===r.datasetId),v=d?.versions.find(v=>v.id===r.version);return Saved.normalize(r,{workspaceId,investigationId:state.investigationId,investigationTitle:state.investigationTitle,columnCount:v?Object.keys(v.rows[0]||{}).length:null})})
+  let view='overview',dirty=false,storageError='',pendingRoute=null,pendingFiles=[],joinPreview=null,relationshipResult=null,presentation=null
+  const dataset=()=>state.datasets.find(d=>d.id===state.datasetId)||state.datasets[0], version=()=>dataset().versions.find(v=>v.id===dataset().selected), rows=()=>version().rows, fields=(data=rows())=>Object.keys(data[0]||{}), run=()=>state.saved.find(r=>r.id===state.selectedRun)||null
+  function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));storageError='';return true}catch{storageError='Local saving failed. This tab still has your work. Export JSON before closing.';return false}}
+  function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),3500)}
+  function button(text,action,primary=false,extra=''){return '<button class="button '+(primary?'primary':'')+'" data-action="'+action+'" '+extra+'>'+text+'</button>'}
+  const badge=(text,type='sample')=>'<span class="tag '+type+'">'+esc(text)+'</span>'
+  const panel=(title,body)=>'<section class="surface"><h3>'+title+'</h3>'+body+'</section>'
+  function table(data,columns=fields(data)){return '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr>'+columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+columns.map(c=>'<td>'+esc(c==='Revenue'&&String(row[c]??'').trim()!==''&&Number.isFinite(Number(row[c]))?money(Number(row[c])):row[c]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+  function profile(data=rows()){return fields(data).map(name=>{const present=data.map(r=>String(r[name]??'').trim()).filter(Boolean);const type=present.length&&present.every(v=>Number.isFinite(Number(v)))?'Numeric':present.length&&present.every(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v)))?'Date':'Text';return {name,type,missing:data.length-present.length,distinct:new Set(present).size}})}
+  function diagnostics(data=rows()){const p=profile(data),whitespace=[];data.forEach((r,i)=>fields(data).forEach(f=>{const v=String(r[f]??'');if(v!==v.trim())whitespace.push({record:i+1,field:f,before:v,after:v.trim()})}));const ids=data.map(r=>r['Order ID']).filter(Boolean);return {missing:p.reduce((s,c)=>s+c.missing,0),regions:fields(data).includes('Region')?data.filter(r=>!String(r.Region??'').trim()).length:0,whitespace,duplicateIds:ids.length-new Set(ids).size}}
+  function inputs(id){const defaults={category:{group:'Category',measure:'Revenue'},date:{group:'Order date',measure:'Revenue'},numeric:{measure:'Units',second:'Revenue'},retention:{group:''}};return state.inputs?.[dataset().id]?.[id]||defaults[id]}
+  function eligibility(id){const p=profile(),s=inputs(id),get=f=>p.find(c=>c.name===f);if(id==='retention')return {ok:false,reason:'Customer identity is absent. Order ID is not a customer identifier.'};if(!get(s.measure)||get(s.measure).type!=='Numeric')return {ok:false,reason:'Select a numeric measure.'};if(id==='numeric'&&(!get(s.second)||get(s.second).type!=='Numeric'))return {ok:false,reason:'Select a second numeric field.'};if(id==='date'&&get(s.group)?.type!=='Date')return {ok:false,reason:'Select an observed date field.'};if(id==='category'&&(!get(s.group)||get(s.group).type!=='Text'))return {ok:false,reason:'Select a category field.'};return {ok:true,reason:''}}
+  function context(){return '<div class="provenance"><span>'+esc(dataset().name)+' · v'+version().id+' · '+number(rows().length)+' rows · '+fields().length+' columns</span>'+badge((version().synthetic??dataset().synthetic)?'Synthetic demo data':'Local file data')+'</div>'}
+  function overview(){const eligible=Object.keys(methods).filter(id=>eligibility(id).ok).length,current=state.saved.filter(r=>r.datasetId===dataset().id&&r.version===version().id);return '<div class="section-heading"><div><h2>Your workspace</h2><p>A clear view of the data journey, from source to evidence.</p></div>'+button('Upload / replace source','upload')+'</div>'+panel('Selected dataset','<label for="datasetSelect">Dataset</label><select id="datasetSelect">'+state.datasets.map(d=>'<option value="'+d.id+'" '+(d.id===dataset().id?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select><p>'+esc(dataset().name)+' · v'+version().id+' · '+number(rows().length)+' rows · '+fields().length+' columns</p>'+badge(dataset().synthetic?'Synthetic demo data':'Locally parsed file'))+'<div class="metrics"><div class="metric"><span>Plan readiness</span><strong>'+eligible+' eligible</strong><small>'+(4-eligible)+' blocked · no calculation implied</small></div><div class="metric"><span>Completed saved work</span><strong>'+current.length+'</strong><small>runs on this dataset version</small></div></div>'+panel('Investigation snapshot','<p><strong>Goal:</strong> '+esc(state.goal)+'</p><p><strong>Specific question:</strong> '+esc(state.question||'Not yet specified')+'</p><p>'+diagnostics().missing+' missing cells remain. '+(version().operations.length?'Preparation has executed.':'Preparation has not executed.')+'</p>'+button(version().id===1?'Review data quality':'Open analysis plan',version().id===1?'quality':'analysis',true))+'<details><summary>Recent completed work ('+state.saved.length+')</summary>'+runLinks(state.saved.slice(0,5))+'</details><details><summary>Data handling information</summary><p>Local parsing and calculations run in this browser. Dataset contribution is a stored demo preference; no data is transmitted. PDF and presentation exports are previews only.</p></details>'}
+  function versionPicker(){return '<label for="versionSelect">Selected dataset version</label><select id="versionSelect">'+dataset().versions.map(v=>'<option value="'+v.id+'" '+(v.id===version().id?'selected':'')+'>v'+v.id+(v.id===1?' · original':' · prepared')+'</option>').join('')+'</select>'}
+  function profileView(){const p=profile();return '<div class="section-heading"><div><h2>Understand your dataset</h2><p>'+esc(dataset().name)+' · '+number(rows().length)+' records · '+fields().length+' columns · '+diagnostics().missing+' missing cells</p></div>'+button('Review data quality','quality',true)+'</div>'+versionPicker()+table(p.map(c=>({'Field name':c.name,'Observed type':c.type,'Missing count':c.missing,'Distinct count':c.distinct,'Suggested meaning':'Suggestion: '+c.name.toLowerCase(),'Confirmed role':dataset().roles[c.name]||'Not confirmed'})))+panel('Field meaning declarations','<p class="small">Suggestions are not confirmed semantics. Choose a role and confirm it explicitly.</p>'+fields().map((f,i)=>'<div class="meaning-row"><strong>'+esc(f)+'</strong><label class="sr-only" for="role'+i+'">Role for '+esc(f)+'</label><select id="role'+i+'" data-role-field="'+esc(f)+'">'+['Identifier','Date','Category','Measure','Other'].map(r=>'<option '+(dataset().roles[f]===r?'selected':'')+'>'+r+'</option>').join('')+'</select>'+button('Confirm role','confirm-role',false,'data-field="'+esc(f)+'" data-index="'+i+'"')+'</div>').join(''))+panel('Record preview',table(rows().slice(0,8)))+'<details><summary>Source and lineage</summary><p>'+esc(version().source??dataset().source)+'</p><p>v'+version().id+' created '+esc(version().createdAt)+'. Original v1 remains unchanged. '+esc(version().operations.map(o=>o.description).join('; '))+'</p></details>'}
+  function quality(){const q=diagnostics(),trim=q.whitespace.filter(x=>x.field==='Category');const finding=(id,title,field,count,explanation,response)=>'<details open class="finding"><summary>'+title+' · '+count+' affected '+badge(dataset().decisions[id]||'Unreviewed','limited')+'</summary><p><strong>Affected field:</strong> '+field+'</p><p>'+explanation+'</p><p><strong>Suggested response:</strong> '+response+'</p><div class="button-row">'+button('Approve','decision',false,'data-finding="'+id+'" data-choice="approved"')+button('Deny','decision',false,'data-finding="'+id+'" data-choice="denied"')+button('Exclude','decision',false,'data-finding="'+id+'" data-choice="excluded"')+'</div>'+(id==='missing'?'<p class="small">No replacement is inferred. Approve means acknowledge and retain unresolved. Deny or Exclude also leaves the source cells unchanged.</p>':'')+'</details>';return '<h2>Data quality review</h2><p>'+q.missing+' missing cells · '+trim.length+' Category cells with whitespace · '+q.duplicateIds+' duplicate Order IDs.</p>'+finding('trim','Category whitespace','Category',trim.length,'Measured values have surrounding whitespace.','Approve trimming only these cells.')+finding('missing','Missing Region','Region',q.regions,'Region is blank in these records.','Keep missing values unresolved; do not invent replacements.')+'<div class="surface"><h3>Dataset contribution preference</h3><p>Demo preference only: no contribution or upload occurs. You can change this later.</p><label><input type="radio" name="contribution" value="yes" '+(dataset().contribution==='yes'?'checked':'')+'> Yes, contribute</label><br><label><input type="radio" name="contribution" value="no" '+(dataset().contribution!=='yes'?'checked':'')+'> No, do not contribute</label></div><div class="button-row">'+button('Continue to Preparation','preparation',true)+'</div>'}
+  function contract(){const rules=dataset().contract;return '<details><summary>Data contract · explicit user declarations</summary><p>These rules are declarations, not inferred facts. Requiredness, allowed values, bounds, key uniqueness, and a cross-field check are evaluated against this version.</p><form id="contractForm"><label>Field<select name="field">'+fields().map(f=>'<option>'+esc(f)+'</option>').join('')+'</select></label><label>Declared role<select name="role"><option>Measure</option><option>Identifier</option><option>Category</option><option>Date</option></select></label><label>Unit<input name="unit" placeholder="For example INR or units"></label><label><input name="required" type="checkbox"> Required</label><label><input name="unique" type="checkbox"> Unique key</label><label>Allowed values (comma separated)<input name="allowed"></label><label>Minimum<input name="min" type="number" step="any"></label><label>Maximum<input name="max" type="number" step="any"></label><label><input name="cross" type="checkbox"> Cross-field check: Revenue ≥ 0 when Units ≥ 0</label><div class="button-row"><button class="button primary">Declare and validate rule</button>'+button('Save reusable rule set','save-rules')+button('Apply saved rule set','load-rules',false,state.rules.length?'':'disabled')+'</div></form>'+table(Object.values(rules).map(r=>({'Field':r.field,'Declared role':r.role,'Unit':r.unit||'Unspecified','Required':r.required?'Yes':'No','Key check':r.unique?'Required unique':'Not declared','Allowed / range':r.allowed||[r.min,r.max].join(' to '),'Violations':r.violations})))+'</details>'}
+  function relationships(){return '<details '+(relationshipResult?'open':'')+'><summary>Dataset relationships · validation only</summary><p>This checks a declared relationship. It does not join datasets.</p>'+ (state.datasets.length<2?'<p>Add another dataset through Upload to enable a relationship check.</p>'+button('Add dataset','upload'):'<form id="relationshipForm"><label>Target dataset<select name="target">'+state.datasets.filter(d=>d.id!==dataset().id).map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('')+'</select></label><label>Source key<select name="sourceKey">'+fields().map(f=>'<option>'+esc(f)+'</option>').join('')+'</select></label><label>Target key<input name="targetKey" required placeholder="Exact field name in target dataset" list="relationshipFields"></label><datalist id="relationshipFields">'+[...new Set(state.datasets.filter(d=>d.id!==dataset().id).flatMap(d=>fields(d.versions.find(v=>v.id===d.selected).rows)))].map(f=>'<option value="'+esc(f)+'">').join('')+'</datalist><label><input type="checkbox" name="unique" checked> Require target-key uniqueness</label><button class="button primary">Check relationship</button></form>')+(relationshipResult?'<p role="status">'+esc(relationshipResult)+'</p>':'')+'</details>'}
+  function preparation(){const original=dataset().versions[0],changes=diagnostics(original.rows).whitespace.filter(x=>x.field==='Category');return '<h2>Cleaning & preparation</h2>'+versionPicker()+'<p>Original source: v1 · '+original.rows.length+' rows · '+fields(original.rows).length+' columns.</p>'+badge(version().id===1?'Proposed · not executed':'Completed · version retained',version().id===1?'limited':'ready')+panel('Approved operations',dataset().decisions.trim==='approved'?'<p>Trim surrounding whitespace in '+changes.length+' Category cells. Missing Region values remain unresolved.</p>':'<p>No trimming operation is approved.</p>'+button('Review quality decisions','quality'))+panel('Before / after preview',table(changes.map(c=>({'Record':c.record,'Field':c.field,'Before (quoted)':JSON.stringify(c.before),'After (quoted)':JSON.stringify(c.after)}))))+panel('Unresolved findings','<p>'+diagnostics(original.rows).regions+' blank Region values are retained without replacement.</p>')+'<div class="button-row">'+button(version().id===1?'Apply approved preparation':'Preparation completed','apply',true,version().id!==1||dataset().decisions.trim!=='approved'||!changes.length?'disabled':'')+button('Save reviewed decisions','save-decisions')+'</div>'+panel('Executed operation history',dataset().versions.length>1?table(dataset().versions.slice(1).flatMap(v=>v.operations.map(o=>({'Version':'v'+v.id,'Operation':o.description,'Affected cells':o.count,'Completed':v.createdAt})))):'<p>No preparation has executed.</p>')+contract()+relationships()}
+  function optionsFor(type,value){return '<option value="">Select a field</option>'+profile().filter(c=>type==='group'?c.type==='Text':type==='date'?c.type==='Date':c.type==='Numeric').map(c=>'<option '+(c.name===value?'selected':'')+'>'+esc(c.name)+'</option>').join('')}
+  function plan(){return '<h2>Analysis Plan</h2><p><strong>Goal:</strong> '+esc(state.goal)+'</p><p><strong>Specific question:</strong> '+esc(state.question||'Not specified')+'</p><p class="small">Your question provides context. Eligibility is checked against observed fields, not your name or role.</p><div class="method-list">'+Object.entries(methods).map(([id,m])=>{const e=eligibility(id),s=inputs(id);return '<article class="method-card"><div><h3>'+m.title+'</h3><p>'+m.why+'</p><p><strong>Required fields:</strong> '+(id==='retention'?'Customer identity and event date':id==='numeric'?'Two numeric fields':id==='date'?'Date and numeric measure':'Category and numeric measure')+'</p>'+(id!=='retention'?'<div class="analysis-inputs">'+(id!=='numeric'?'<label>Group field<select data-method="'+id+'" data-input="group">'+optionsFor(id==='date'?'date':'group',s.group)+'</select></label>':'')+'<label>Numeric measure<select data-method="'+id+'" data-input="measure">'+optionsFor('numeric',s.measure)+'</select></label>'+(id==='numeric'?'<label>Second measure<select data-method="'+id+'" data-input="second">'+optionsFor('numeric',s.second)+'</select></label>':'')+'</div>':'')+'<p class="small">Limitations: '+m.limits+'</p></div><div class="method-status">'+badge(e.ok?'Eligible':'Blocked',e.ok?'ready':'blocked')+(e.ok?button('Run analysis','run',true,'data-method="'+id+'"'):'<p class="small">'+e.reason+'</p>')+'</div></article>'}).join('')+'</div>'}
+  function runLinks(list){return list.length?list.map(r=>'<div class="run-link">'+button(esc(r.title)+' · v'+r.version,'open-run',false,'data-run-id="'+r.id+'"')+' '+badge(r.workspaceId===workspaceId&&r.investigationId===state.investigationId&&r.version===dataset().selected&&r.datasetId===dataset().id?'Current investigation/version':'Earlier / other dataset version','limited')+'</div>').join(''):'<p class="muted">No completed analyses yet.</p>'}
+  function resultTable(r){return Saved.resultTable(r)}
+  function chart(r,column=false){return Saved.chart(r,column)}
+  function results(){
+    const current=state.saved.filter(r=>r.workspaceId===workspaceId&&r.investigationId===state.investigationId&&r.datasetId===dataset().id&&r.datasetVersionId===version().id),other=state.saved.filter(r=>!current.includes(r)),r=run()
+    const summary='<header class="section-heading"><div><span class="eyebrow">ANALYSIS DASHBOARD / INVESTIGATION DASHBOARD</span><h2>'+esc(state.investigationTitle)+'</h2><p>'+esc(dataset().name)+' · v'+version().id+' · '+number(rows().length)+' rows · '+fields().length+' columns</p></div>'+badge(current.length+' completed analyses','ready')+'</header>'+(current.length?panel('Completed analyses · selected investigation/version',runLinks(current)):panel('Your completed analyses will appear here.',button('Open analysis bundle','analysis',true)))+(other.length?'<details><summary>Earlier or unrelated saved work ('+other.length+')</summary>'+runLinks(other)+'</details>':'')
+    if(!r)return summary+(state.selectedRun?panel('This saved result is unavailable.',button('Back to analysis bundle','analysis',true)):'')
+    const earlier=r.datasetId===dataset().id&&r.datasetVersionId<version().id,notice=r.datasetId!==dataset().id||r.investigationId!==state.investigationId?'This run belongs to a different dataset or investigation.':earlier?'Earlier dataset version: this result remains tied to v'+r.datasetVersionId+'. It has not been recalculated.':r.datasetVersionId!==version().id?'This run uses a different selected dataset version.':''
+    return summary+'<section class="surface run-dashboard" id="runDashboard"><header><span class="eyebrow">INDIVIDUAL ANALYSIS DASHBOARD · SAVED RUN '+esc(r.id)+'</span><h2>'+esc(r.title)+'</h2><p>'+esc(r.source)+' · v'+r.datasetVersionId+' · '+(r.savedOutput.sourceRowCount==null?'Unknown':number(r.savedOutput.sourceRowCount))+' rows · '+(r.savedOutput.sourceColumnCount??'Unknown')+' columns</p><div class="button-row">'+button('Back to analysis bundle','analysis')+button('Maximize dashboard','maximize')+'</div></header>'+badge('Completed calculation','ready')+(notice?'<p class="callout amber">'+esc(notice)+'</p>':'')+Saved.metrics(r)+chart(r)+resultTable(r)+panel('Method explanation','<p>'+esc(Saved.explanation(r))+'</p>')+panel('Validation status',badge(r.validationStatus.status,r.validationStatus.status==='Validation not performed'?'limited':'ready')+'<p>'+esc(r.validationStatus.detail)+'</p>')+panel('Limitations','<p>'+esc(r.limitations)+'</p>')+'<div class="button-row">'+button('View evidence','evidence',true)+'</div></section>'
+  }
+  function evidence(){const r=run();if(!r)return panel('This saved result is unavailable.',button('Back to analysis bundle','analysis',true));const chain=[['Source dataset',r.source+(r.synthetic?' · Synthetic demo evidence':' · Local file evidence')],['Exact dataset version','v'+r.datasetVersionId+' · '+r.savedOutput.sourceRowCount+' rows · '+r.savedOutput.sourceColumnCount+' columns'],['Selected fields and parameters',r.selectedFields.join(', ')+' · '+JSON.stringify(r.parameters)],['Method',r.title+' · '+Saved.explanation(r)],['Execution record',r.id+' · '+r.executionTimestamp+' · Completed locally · workspace '+r.workspaceId+' · investigation '+r.investigationId],['Validation',r.validationStatus.status+' · '+r.validationStatus.detail],['Limitations',r.limitations]];return '<span class="eyebrow">SAVED RUN · '+esc(r.id)+'</span><h2>Evidence for '+esc(r.title)+'</h2>'+badge(r.synthetic?'Synthetic demo evidence':'Saved local file evidence')+'<ol class="ordered-evidence">'+chain.map(([label,value])=>'<li><h3>'+label+'</h3><p>'+esc(value)+'</p></li>').join('')+button('Return to selected Results','results',true)+'<details><summary>Exact saved run and output</summary><pre>'+esc(JSON.stringify(r,null,2))+'</pre></details>'}
 
-  let view = 'overview'
-  let goals = ['explore']
-  let datasetName = 'Service quality · sample'
-  let fileName = ''
-  let rows = makeSampleRows()
-  let cleanedRows = null
-  let findings = []
-  let selectedMethod = ''
-  let result = null
-  let preparationDone = false
-  let statusMessage = ''
+  function insights(){return '<h2>Insights</h2>'+panel('HYPOTHESIS EXAMPLE',badge('Illustrative · not verified','limited')+'<p><strong>Not computed from an uploaded dataset.</strong></p><p>A category’s revenue might vary with product mix, returns, or discount practices. A useful investigation would compare consistent periods and confirm those definitions.</p><p>This is example interpretation text, not a finding from your saved runs.</p>'+button('Inspect completed evidence','evidence'))}
+  function recommendations(){return '<h2>Recommendations</h2><p>Illustrative prompts, not data-backed recommendations.</p>'+['Confirm how returns are recorded.','Check whether revenue includes discounts.','Choose a useful comparison period.'].map(t=>'<details><summary>'+t+'</summary>'+badge('Illustrative prompt','limited')+'<p>Discuss this definition with the data owner before interpreting a comparison. No action or conclusion is inferred from the data.</p></details>').join('')}
+  function deliverables(){const r=run();return '<h2>Deliverables</h2>'+panel('Saved analysis dashboards',runLinks(state.saved))+panel('Data quality & cleaning report','<p>'+esc(dataset().name)+' · v'+version().id+' · '+diagnostics().missing+' unresolved missing cells.</p>'+button('Preview quality report','quality-report')+button('Download quality report JSON','quality-json'))+panel('Analytical report',r?'<p>Selected run: '+esc(r.title)+' · '+esc(r.source)+' v'+r.version+'</p>'+button('Preview analytical report','analytical-report')+button('Download saved run JSON','run-json'):'<p>Select a saved run before preparing an analytical report.</p>')+panel('Presentation',r?'<p>Based on '+esc(r.title)+' · v'+r.version+'. Preview only; PPTX export is unavailable in this frontend.</p><form id="presentationForm"><label>Cover title<input name="title" value="Retail investigation" required maxlength="100"></label><label>Subtitle<input name="subtitle" value="'+esc(r.source)+' · v'+r.version+'" maxlength="160"></label><label>User-authored introduction (optional)<textarea name="introduction" maxlength="2000"></textarea></label><label>Palette<select name="palette"><option value="plum">Plum & lilac</option><option value="teal">Teal & slate</option><option value="blue">Blue & sand</option></select></label>'+(r.analysisType==='category'&&r.savedOutput.rows.length<=10?'<label>Chart<select name="chart"><option value="bar">Horizontal bar</option><option value="column">Column</option></select></label>':'<p class="small">Chart selection unavailable: a category/numeric pair with at most 10 rows is required.</p>')+'<button class="button primary">Preview presentation</button></form>':'<p>Select a saved run to configure a presentation preview.</p>')}
+  function render(){document.title='PREPSTACK — '+headings[view];$('#content').innerHTML=context()+(storageError?'<p role="alert" class="callout rose">'+esc(storageError)+'</p>':'')+({overview,profile:profileView,quality,preparation,analysis:plan,results,evidence,insights,recommendations,deliverables}[view])();$('#mode').value=state.mode;$('#stageTitle').textContent=headings[view];$('.analyst-badge').textContent=state.mode;const form=$('#contractForm'),draft=state.preparationDraft;if(form&&draft?.datasetId===dataset().id)Object.entries(draft.values).forEach(([name,value])=>{const input=form.elements.namedItem(name);if(input){if(input.type==='checkbox')input.checked=Boolean(value);else input.value=value}});window.dispatchEvent(new CustomEvent('prepstack:render'))}
+  function route(){return (view==='analysis'?'plan':view)+((view==='results'||view==='evidence')&&state.selectedRun?'?run='+encodeURIComponent(state.selectedRun):'')}
+  function go(next){if(dirty&&view==='preparation'&&next!==view){pendingRoute=next;openDialog('Unsaved preparation review','<p>Your preparation decisions or form draft have not been saved. Save them or discard the unsaved changes before leaving.</p>'+button('Save and leave','save-leave',true)+button('Discard changes and leave','discard-leave')+button('Keep reviewing','close-dialog'));return}view=next==='plan'?'analysis':next;if(!headings[view])view='overview';location.hash=route();render();$('#content').focus();window.scrollTo({top:0,behavior:'smooth'})}
+  function readRoute(){const [path,q]=location.hash.slice(1).split('?');const next=path==='plan'?'analysis':path;if(headings[next])view=next;const id=new URLSearchParams(q||'').get('run');if((view==='results'||view==='evidence')&&id)state.selectedRun=id}
+  function openDialog(title,body){const d=$('#investigationDialog');if(d.open)d.close();d.innerHTML='<div class="section-heading"><h2>'+title+'</h2>'+button('Close','close-dialog')+'</div>'+body;d.showModal()}
+  const dialog=document.createElement('dialog');dialog.id='investigationDialog';dialog.setAttribute('aria-label','Investigation details');document.body.append(dialog)
+  function download(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  async function execute(id){if(!eligibility(id).ok){toast('Blocked: '+eligibility(id).reason);return}const selected={...inputs(id)},sourceRows=rows(),savedOutput=Saved.outputFor(id,sourceRows,selected),timestamp=new Date().toISOString();const r=Saved.normalize({id:crypto.randomUUID(),analysisType:id,title:methods[id].title,workspaceId,investigationId:state.investigationId,investigationTitle:state.investigationTitle,datasetId:dataset().id,datasetVersionId:version().id,source:dataset().name,scope:sourceRows.length,synthetic:version().synthetic??dataset().synthetic,selectedFields:id==='numeric'?[...new Set([selected.measure,selected.second])]:[selected.group,selected.measure],parameters:{...selected,aggregation:savedOutput.aggregation,timeGrain:savedOutput.timeGrain},inputs:selected,savedOutput,chart:id==='numeric'?null:{label:'Label',value:selected.measure},executionTimestamp:timestamp,validationStatus:{status:'Input validation completed',detail:'Required field types checked. Missing group/measure values excluded from grouped output. Business semantics, significance and causality were not validated.'},limitations:methods[id].limits});state.saved.unshift(r);state.selectedRun=r.id;save();go('results')}
 
-  let mode = 'Data Analyst'
-  let version = 1
-  let saved = []
-  let meanings = {}
-  let persistenceError = ''
-  let workspaceId = 'default'
-  try { workspaceId = JSON.parse(localStorage.getItem('prepstack-shell') || '{}').active || 'default' } catch {}
-  const storageKey = workspaceId === 'default' ? 'prepstack-workspace-v2' : 'prepstack-workspace-' + workspaceId
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) || 'null')
-    if (stored && Array.isArray(stored.rows) && stored.rows.length && Array.isArray(stored.saved) && Number.isInteger(stored.version)) {
-      rows = stored.rows; cleanedRows = stored.cleanedRows; datasetName = stored.datasetName; fileName = stored.fileName
-      goals = stored.goals; version = stored.version; saved = stored.saved; meanings = stored.meanings || {}; result = stored.result
-      mode = ['Solopreneur','Business','Data Analyst'].includes(stored.mode) ? stored.mode : mode
-    }
-  } catch { persistenceError = 'Saved workspace could not be restored. The sample is available.' }
-  function persist() {
-    try { localStorage.setItem(storageKey, JSON.stringify({ rows, cleanedRows, datasetName, fileName, goals, version, saved, meanings, result, mode })); persistenceError = '' }
-    catch { persistenceError = 'Local saving failed. Your workspace remains available in this tab; export before closing.' }
-  }
-  function provenance() { return '<div class="provenance"><span>' + esc(datasetName) + ' · v' + version + ' · ' + activeRows().length + ' rows</span><span>Local workspace · no account or AI service</span></div>' }
-  function makeSampleRows() {
-    let seed = 7241
-    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
-    const topics = [
-      'The dashboard loads slowly when I open the monthly report.',
-      'Search results are relevant and easy to filter.',
-      'The mobile layout makes account settings hard to use.',
-      'Support answered my question quickly and clearly.',
-      'I cannot export the chart with the selected date range.',
-      'Notifications arrive after the task is already complete.',
-    ]
-    return Array.from({ length: 180 }, (_, day) => {
-      const date = new Date(Date.UTC(2025, 0, day + 1)).toISOString().slice(0, 10)
-      let response = 120 + Math.sin(day * .31) * 3 + (rand() - .5) * 5
-      if (day >= 60 && day < 100) response += (day - 60) * .09
-      if (day >= 100) response += 17 + (day - 100) * .11
-      if (day === 142) response += 75
-      let error = 1.3 + Math.sin(day * .19) * .16 + (rand() - .5) * .12
-      if (day === 163) error += 4.8
-      return {
-        event_date: date,
-        daily_active_users: String(Math.round(940 + day * 1.1 + (day >= 100 ? 130 : 0) + (rand() - .5) * 38)),
-        response_time_minutes: response.toFixed(2),
-        error_rate_percent: error.toFixed(2),
-        region: ['North', 'South', 'East', 'West'][Math.floor(rand() * 4)],
-        plan: ['Starter', 'Growth', 'Scale'][Math.floor(rand() * 3)],
-        feedback_text: topics[Math.floor(rand() * topics.length)],
-      }
-    })
-  }
-
-  function parseCsv(text) {
-    const matrix = []
-    let row = []; let value = ''; let quoted = false
-    for (let i = 0; i < text.length; i += 1) {
-      const char = text[i]
-      if (quoted) {
-        if (char === '"' && text[i + 1] === '"') { value += '"'; i += 1 }
-        else if (char === '"') quoted = false
-        else value += char
-      } else if (char === '"') quoted = true
-      else if (char === ',') { row.push(value); value = '' }
-      else if (char === '\n') { row.push(value.replace(/\r$/u, '')); matrix.push(row); row = []; value = '' }
-      else value += char
-    }
-    if (value.length || row.length) { row.push(value.replace(/\r$/u, '')); matrix.push(row) }
-    const header = (matrix.shift() ?? []).map((item) => item.trim())
-    if (!header.length || header.some((item) => !item)) throw new Error('The CSV needs a header row with a name for every column.')
-    const data = matrix.filter((line) => line.some((cell) => cell.trim() !== ''))
-    const malformed = data.findIndex((line) => line.length !== header.length)
-    if (malformed >= 0) throw new Error(`CSV record ${malformed + 2} has ${data[malformed].length} fields; the header has ${header.length}.`)
-    return data.map((line) => Object.fromEntries(header.map((name, index) => [name, line[index]])))
-  }
-
-  function profileData(data = activeRows()) {
-    const headers = Object.keys(data[0] ?? {})
-    const columns = headers.map((name) => {
-      const vals = data.map((row) => String(row[name] ?? '').trim())
-      const present = vals.filter(Boolean)
-      const nums = present.map(Number)
-      const numeric = present.length > 0 && present.every((v) => v !== '' && Number.isFinite(Number(v)))
-      const dates = present.length > 0 && present.every((v) => /^\d{4}-\d{2}-\d{2}$/u.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`)))
-      const distinct = new Set(present).size
-      const idLike = /(^|[_\s-])(id|key|code|identifier)([_\s-]|$)/iu.test(name)
-      return { name, type: numeric ? 'Numeric' : dates ? 'Date' : 'Text', missing: vals.length - present.length, distinct, values: present, nums: numeric ? nums : [], idLike }
-    })
-    const numeric = columns.filter((column) => column.type === 'Numeric' && !column.idLike)
-    const dates = columns.filter((column) => column.type === 'Date')
-    const text = columns.filter((column) => column.type === 'Text' && column.values.some((value) => value.length > 30))
-    const categories = columns.filter((column) => column.type === 'Text' && column.distinct > 1 && column.distinct <= Math.max(20, Math.sqrt(data.length) * 2))
-    return { headers, columns, numeric, dates, text, categories, rowCount: data.length, missing: columns.reduce((sum, column) => sum + column.missing, 0) }
-  }
-  const activeRows = () => cleanedRows ?? rows
-  const profile = () => profileData(activeRows())
-  const fmt = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/gu, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
-  const valueAt = (row, field) => String(row[field] ?? '').trim()
-  const toast = (message) => { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2800) }
-  const statusTag = (status) => `<span class="tag ${status}">${status === 'ready' ? 'Eligible' : status === 'limited' ? 'Eligible · review limits' : 'Blocked'}</span>`
-
-  function evaluate(method, p = profile()) {
-    const blockers = []
-    if (method.needs.includes('numeric') && !p.numeric.length) blockers.push('No consistent numeric measure is available.')
-    if (method.needs.includes('date') && !p.dates.length) blockers.push('No recognized date field is available.')
-    if (method.needs.includes('category') && !p.categories.length) blockers.push('No category with multiple observed labels is available.')
-    if (method.needs.includes('text') && !p.text.length) blockers.push('No long-form text field is available.')
-    if (method.needs.includes('60dates') && (p.dates.length && new Set(activeRows().map((row) => valueAt(row, p.dates[0].name))).size < 61)) blockers.push('Needs at least 60 baseline dates and later observations.')
-    if (method.id === 'feature-engagement-analysis') blockers.push('A field name alone cannot confirm which events count as feature engagement.')
-    const limited = method.id === 'anomaly-detection' || method.id === 'change-point-analysis' || method.id === 'process-control-drift' || method.id === 'open-text-theme-analysis'
-    return { state: blockers.length ? 'blocked' : limited ? 'limited' : 'ready', blockers }
-  }
-
-  function render() {
-    document.title = `PREPSTACK — ${titles[view]} · Portfolio demo`
-    $('#stageTitle').textContent = titles[view]
-
-    $('#datasetBadge').textContent = fileName ? 'YOUR CSV' : 'SAMPLE DATA'
-    document.querySelectorAll('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === view))
-    const renderers = { overview: renderOverview, profile: renderProfile, quality: renderQuality, preparation: renderPreparation, analysis: renderAnalysis, results: renderResults, evidence: renderEvidence, insights: renderInsights, recommendations: renderRecommendations, deliverables: renderDeliverables }
-    $('#mode').value = mode
-    $('.analyst-badge').textContent = mode
-    const guidance = { Solopreneur: 'Understand my business.', Business: 'Monitor and improve my business.', 'Data Analyst': 'Investigate and analyze data.' }
-    content.innerHTML = provenance() + '<p class="mode-guidance">' + guidance[mode] + ' Presentation changes; calculations stay the same.</p>' + (persistenceError ? '<div role="alert" class="callout rose">' + esc(persistenceError) + '</div>' : '') + renderers[view]()
-    document.querySelectorAll('[data-view]').forEach(b => { if(b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
-    bindContent()
-    const activeStage = { overview:0, profile:0, quality:1, preparation:1, analysis:2, results:2, evidence:2, insights:2, recommendations:2, deliverables:3 }[view]
-    document.querySelectorAll('.workflow span').forEach((step, index) => { if (index === activeStage) step.setAttribute('aria-current','step'); else step.removeAttribute('aria-current') })
-    content.querySelectorAll('pre').forEach(pre => { pre.style.whiteSpace = 'pre-wrap'; pre.style.overflowWrap = 'anywhere' })
-    persist()
-    window.dispatchEvent(new CustomEvent('prepstack:render'))
-  }
-  function routeFor(next) { return (next === 'analysis' ? 'plan' : next) + ((next === 'results' || next === 'evidence') && result ? '?run=' + encodeURIComponent(result.id) : '') }
-  function go(next) { view = next === 'plan' ? 'analysis' : next; location.hash = routeFor(view); render(); content.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  function readRoute() {
-    const [path, query] = location.hash.slice(1).split('?')
-    const next = path === 'plan' ? 'analysis' : path
-    const runId = new URLSearchParams(query || '').get('run')
-    if ((next === 'results' || next === 'evidence') && runId) result = saved.find(r => r.id === runId) || null
-    if (Object.hasOwn(titles, next)) view = next
-  }
-  function metrics(p) { return `<div class="metrics"><div class="metric"><span>Records</span><strong>${fmt(p.rowCount)}</strong><small>observed rows</small></div><div class="metric"><span>Fields</span><strong>${p.columns.length}</strong><small>columns in this version</small></div><div class="metric"><span>Missing values</span><strong>${fmt(p.missing)}</strong><small>blank cells observed</small></div><div class="metric"><span>Numeric measures</span><strong>${p.numeric.length}</strong><small>excluding likely identifiers</small></div></div>` }
-  function renderOverview() {
-    const p = profile()
-    return `<div class="hero-card"><span class="eyebrow purple">YOUR DATA JOURNEY · PORTFOLIO DEMO</span><h2>Turn a file into a clearer next step.</h2><p>Explore what is in the data, review quality signals, decide what to prepare, then run a small set of understandable analyses. This interactive showcase processes data only in your browser.</p><div class="button-row"><button class="button primary" data-action="start">Explore the sample dataset <span>→</span></button><button class="button" data-action="upload">Upload a CSV</button><span class="tag sample">LOCAL ONLY · NO SERVER</span></div></div>
-      ${metrics(p)}
-      <div class="section-heading"><div><h2>How PREPSTACK guides the work</h2><p>Each stage carries evidence forward so users can see what is observed and what still needs a decision.</p></div></div>
-      <div class="card-grid"><article class="card step-card"><span class="step-num">01</span><h3>Understand the source</h3><p>Profile fields, preview rows, and surface relevant quality findings.</p></article><article class="card step-card"><span class="step-num">02</span><h3>Prepare deliberately</h3><p>Review proposed cleaning actions. Changes apply only when you choose them.</p></article><article class="card step-card"><span class="step-num">03</span><h3>Match a useful analysis</h3><p>Your selected goal and available fields shape a bundle with clear readiness.</p></article></div>
-      <div class="section-heading"><div><h2>Choose what you want to understand</h2><p>Pick one or more goals. The analysis plan updates to reflect your choice and the current data.</p></div></div>
-      ${goalPicker()}<div class="button-row"><button class="button dark" data-action="analysis">View my analysis plan →</button></div>`
-  }
-  function goalPicker() { return `<div class="goal-grid">${goalOptions.map((goal) => `<button class="goal-option ${goals.includes(goal.id) ? 'selected' : ''}" data-goal="${goal.id}" aria-pressed="${goals.includes(goal.id)}"><strong>${esc(goal.title)}</strong><small>${esc(goal.detail)}</small></button>`).join('')}</div>` }
-  function meaningPanel() {
-    return '<div class="surface"><h3>Field meanings</h3><p class="small">Names suggest meanings; only you can confirm them. Confirmation records your review, not external validation.</p>' + profile().columns.map(c => '<div class="meaning-row"><span><strong>' + esc(c.name) + '</strong><small>Suggested meaning: ' + esc(c.name.replaceAll('_',' ')) + '</small></span><button class="button" data-confirm="' + esc(c.name) + '" ' + (meanings[c.name] ? 'disabled' : '') + '>' + (meanings[c.name] ? 'Confirmed by you' : 'Confirm meaning') + '</button></div>').join('') + '</div>'
-  }
-  function renderProfile() {
-    const p = profile()
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 01 · DATA PROFILE</span><h2>What is in this dataset?</h2><p>Types are inferred from the values in this browser. A detected type does not confirm what a field means.</p></div><button class="button" data-action="upload">Choose another CSV</button></div>${metrics(p)}<div class="surface"><div class="section-heading"><div><h3>Field profile</h3><p>${fmt(p.rowCount)} rows inspected · ${p.columns.length} columns</p></div><span class="tag ready">PROFILED IN BROWSER</span></div><div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable data table"><table><thead><tr><th>Field</th><th>Observed type</th><th>Filled</th><th>Blank</th><th>Distinct values</th><th>Observed range / examples</th></tr></thead><tbody>${p.columns.map((c) => `<tr><td><strong>${esc(c.name)}</strong>${c.idLike ? ' <span class="tag sample">ID-LIKE</span>' : ''}</td><td>${c.type}</td><td>${fmt(c.values.length)}</td><td>${fmt(c.missing)}</td><td>${fmt(c.distinct)}</td><td>${esc(c.type === 'Numeric' ? `${fmt(Math.min(...c.nums))} – ${fmt(Math.max(...c.nums))}` : c.values.slice(0, 3).join(' · '))}</td></tr>`).join('')}</tbody></table></div></div><div class="section-heading"><div><h2>Preview</h2><p>First five rows from the current in-browser dataset.</p></div></div>${tablePreview(activeRows(), p.headers, 5)}${meaningPanel()}`
-  }
-  function tablePreview(data, headers, limit = 5) { return `<div class="surface table-scroll" tabindex="0" role="region" aria-label="Scrollable dataset preview"><table><thead><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join('')}</tr></thead><tbody>${data.slice(0, limit).map((row) => `<tr>${headers.map((header) => `<td>${esc(row[header]) || '<span class="muted">blank</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` }
-  function analyzeQuality(data = activeRows()) {
-    const p = profileData(data); const duplicateKeys = new Map(); let duplicates = 0
-    data.forEach((row) => { const key = JSON.stringify(p.headers.map((header) => row[header])); const count = duplicateKeys.get(key) ?? 0; duplicateKeys.set(key, count + 1); if (count) duplicates += 1 })
-    const missingFields = p.columns.filter((column) => column.missing).map((column) => ({ name: column.name, count: column.missing }))
-    const outliers = p.numeric.flatMap((column) => {
-      const sorted = [...column.nums].sort((a, b) => a - b); const median = sorted[Math.floor(sorted.length / 2)]; const deviations = sorted.map((value) => Math.abs(value - median)).sort((a, b) => a - b); const mad = deviations[Math.floor(deviations.length / 2)]
-      if (!mad) return []
-      const found = column.nums.filter((value) => Math.abs(.6745 * (value - median) / mad) > 3.5).length
-      return found ? [{ name: column.name, count: found }] : []
-    })
-    const variants = p.columns.flatMap((column) => {
-      if (column.type !== 'Text') return []
-      const normalized = new Map()
-      for (const value of column.values) { const key = value.trim().toLowerCase(); if (!normalized.has(key)) normalized.set(key, new Set()); normalized.get(key).add(value) }
-      const count = [...normalized.values()].filter((set) => set.size > 1).length
-      return count ? [{ name: column.name, count }] : []
-    })
-    return { p, duplicates, missingFields, outliers, variants }
-  }
-  function renderQuality() {
-    const q = analyzeQuality(); findings = q
-    const cards = []
-    if (q.duplicates) cards.push({ severity: 'observed', title: 'Repeated rows', count: q.duplicates, detail: 'Exact duplicate rows after the first copy. Review before removal.' })
-    if (q.missingFields.length) cards.push({ severity: 'observed', title: 'Blank values', count: q.p.missing, detail: `${q.missingFields.map((f) => `${f.name} (${f.count})`).join(', ')} contain blank cells.` })
-    q.outliers.forEach((item) => cards.push({ severity: 'heuristic', title: `Potential extreme values in “${item.name}”`, count: item.count, detail: 'A robust screening heuristic flagged values for review. They are not automatically errors.' }))
-    q.variants.forEach((item) => cards.push({ severity: 'heuristic', title: `Text variants in “${item.name}”`, count: item.count, detail: 'Values differ by capitalization or surrounding spaces. No values have been changed.' }))
-    if (!cards.length) cards.push({ severity: 'observed', title: 'No review findings in this sample', count: 0, detail: 'The demo checks blanks, exact repeated rows, text case/space variants, and robust numeric extremes.' })
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 02 · DATA QUALITY</span><h2>Review what stands out</h2><p>Observed facts and heuristic clues are separated. PREPSTACK does not change values from a quality flag alone.</p></div></div>${metrics(q.p)}<div class="method-list">${cards.map((item) => `<article class="card"><div style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow ${item.severity === 'heuristic' ? 'purple' : ''}">${item.severity.toUpperCase()} · ${fmt(item.count)} AFFECTED</span><h3 style="margin-top:9px">${esc(item.title)}</h3><p>${esc(item.detail)}</p></div><span class="tag ${item.severity === 'observed' ? 'ready' : 'limited'}">REVIEW</span></div></article>`).join('')}</div><div class="button-row"><button class="button primary" data-action="preparation">Review preparation options →</button></div>`
-  }
-  function preparationComparison() {
-    if (!preparationDone && !cleanedRows) return ''
-    return '<details><summary>Inspect executed changes · source vs prepared version</summary><div class="comparison"><div><small>Before · original source</small><strong>' + fmt(rows.length) + ' records</strong><p class="small">' + profileData(rows).missing + ' blank cells</p></div><div><small>After · current version v' + version + '</small><strong>' + fmt(activeRows().length) + ' records</strong><p class="small">' + profile().missing + ' blank cells</p></div></div><p class="small">Only selected supported changes were executed. Missing values were not filled. The original source remains available.</p></details>'
-  }
-  function renderPreparation() {
-    const q = analyzeQuality(); const options = []
-    if (q.duplicates) options.push({ id: 'duplicates', title: `Remove ${q.duplicates} exact duplicate row${q.duplicates === 1 ? '' : 's'}`, detail: 'Keeps the first occurrence of each fully identical row.', safe: true })
-    if (q.missingFields.length) options.push({ id: 'missing', title: `Review ${fmt(q.p.missing)} blank cells`, detail: 'No values are inferred. Choose to leave them as-is for this demo.', safe: false })
-    if (q.variants.length) options.push({ id: 'trim', title: 'Trim surrounding whitespace', detail: 'This browser demo can trim outer spaces; case remains unchanged; inspect the resulting preview.', safe: false })
-    if (!options.length) options.push({ id: 'none', title: 'No suggested change is needed', detail: 'No supported duplicate or text-variant preparation action was detected.', safe: true })
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 02 · PREPARATION</span><h2>Choose what to prepare</h2><p>Changes below apply to an in-memory copy for this browser session only. The uploaded source remains unchanged.</p></div>${preparationDone ? '<span class="tag ready">Completed · preview updated</span>' : ''}</div><div class="callout">Preparation options are based on the current file. Nothing is changed until you select an action and apply it.</div>${preparationComparison()}<div class="section-heading"><div><h3>Suggested actions</h3><p>Items that need a policy decision remain unchanged unless you select them.</p></div></div><div class="check-list">${options.map((option) => `<label class="check-row"><input type="checkbox" data-clean="${option.id}" ${option.id === 'none' ? 'disabled' : ''}><span><strong>${esc(option.title)}</strong><br><span class="muted">${esc(option.detail)}</span></span><span class="tag limited">Proposed · not executed</span></label>`).join('')}</div><div class="button-row"><button class="button primary" data-action="apply-cleaning">Apply selected to preview</button><button class="button" data-action="quality">Back to findings</button></div>${preparationDone ? `<div class="section-heading"><div><h3>Prepared preview</h3><p>${fmt(activeRows().length)} rows in the current preview.</p></div><button class="button" data-action="undo-cleaning">Restore original file</button></div>${tablePreview(activeRows(), Object.keys(activeRows()[0] ?? {}), 6)}` : ''}`
-  }
-  function selectedMethods() {
-    const p = profile(); const ids = new Set(goals)
-    if (!ids.size) ids.add('explore')
-    return methodCatalog.filter((method) => method.group.split(' ').some((goal) => ids.has(goal))).map((method) => ({ ...method, ...evaluate(method, p) }))
-  }
-  function renderAnalysis() {
-    const methods = selectedMethods(); const runnable = methods.filter((item) => item.state !== 'blocked').length
-    return `<div class="hero-card"><span class="eyebrow purple">STAGE 03 · PERSONALIZED ANALYSIS PLAN</span><h2>Your goal shapes the analysis bundle.</h2><p>Choose what you want to understand. PREPSTACK checks those methods against the available fields and tells you what can run, what is limited, and what is missing.</p>${goalPicker()}<div class="metrics" style="margin-bottom:0"><div class="metric"><span>Can run or review</span><strong>${runnable}</strong><small>methods supported by this file</small></div><div class="metric"><span>Needs more data</span><strong>${methods.length - runnable}</strong><small>blocked until fields are available</small></div><div class="metric"><span>Goal selected</span><strong>${goals.length}</strong><small>analysis directions</small></div><div class="metric"><span>Calculations run</span><strong>${saved.filter(r => r.version === version).length}</strong><small>completed on this version</small></div></div></div>
-      <div class="section-heading"><div><h2>Methods matched to your goal</h2><p>Each method is checked against this dataset before it runs.</p></div></div><div class="method-list">${methods.map((method) => `<article class="method-card"><div><h3>${esc(method.title)}</h3><p>${esc(method.explain)}${method.blockers.length ? ` Missing: ${esc(method.blockers.join(' '))}` : ''}</p></div><div class="method-status">${statusTag(method.state)}${method.state !== 'blocked' ? `<button class="button ${selectedMethod === method.id ? 'primary' : ''}" data-run="${method.id}">${result?.method === method.id ? 'Run again' : 'Run analysis'} →</button>` : ''}</div></article>`).join('')}</div><div class="callout amber" style="margin-top:14px">A runnable status means required fields are available. It does not establish that the fields mean what their names suggest. Limited methods show important interpretation boundaries.</div>`
-  }
-
-  function quantile(values, q) {
-    const sorted = [...values].sort((a, b) => a - b); const position = (sorted.length - 1) * q; const base = Math.floor(position); const remainder = position - base
-    return sorted[base + 1] === undefined ? sorted[base] : sorted[base] + remainder * (sorted[base + 1] - sorted[base])
-  }
-  function runMethod(methodId) {
-    const method = methodCatalog.find((item) => item.id === methodId)
-    if (!method) return
-    const readiness = evaluate(method)
-    if (readiness.state === 'blocked') { toast(readiness.blockers.join(' ')); return }
-    const p = profile(); const data = activeRows(); const firstNumeric = p.numeric[0]; const secondNumeric = p.numeric[1] ?? firstNumeric; const date = p.dates[0]; const category = p.categories[0]
-    let payload
-    if (methodId === 'exploratory-data-review') payload = { kind: methodId, rows: data.length, fields: p.columns.length, missingCells: p.missing, measures: p.numeric.map((column) => column.name), findings: analyzeQuality(data) }
-    else if (methodId === 'numeric-profile') payload = { kind: methodId, columns: p.numeric.map((column) => ({ name: column.name, count: column.nums.length, missing: column.missing, min: Math.min(...column.nums), max: Math.max(...column.nums), mean: column.nums.reduce((s, n) => s + n, 0) / column.nums.length })) }
-    else if (methodId === 'distribution-quantiles') payload = { kind: methodId, columns: p.numeric.map((column) => ({ name: column.name, min: Math.min(...column.nums), q1: quantile(column.nums, .25), median: quantile(column.nums, .5), q3: quantile(column.nums, .75), max: Math.max(...column.nums) })) }
-    else if (methodId === 'anomaly-detection') payload = { kind: methodId, columns: p.numeric.map((column) => { const median = quantile(column.nums, .5); const mad = quantile(column.nums.map((value) => Math.abs(value - median)), .5); const flagged = mad ? data.map((row, index) => ({ index, value: valueAt(row, column.name) === '' ? NaN : Number(row[column.name]) })).filter((item) => Number.isFinite(item.value) && Math.abs(.6745 * (item.value - median) / mad) > 3.5) : []; return { name: column.name, count: flagged.length, examples: flagged.slice(0, 4).map((item) => ({ record: item.index + 2, value: item.value, date: date ? data[item.index][date.name] : null })) } }) }
-    else if (methodId === 'date-comparison') payload = grouped(data, date.name, firstNumeric.name, 'date')
-    else if (methodId === 'category-comparison') payload = grouped(data, category.name, firstNumeric.name, 'category')
-    else if (methodId === 'change-point-analysis') payload = changePointResult(dailySeries(data, date.name, firstNumeric.name))
-    else if (methodId === 'process-control-drift') payload = controlChartResult(dailySeries(data, date.name, firstNumeric.name), 60)
-    else if (methodId === 'open-text-theme-analysis') payload = { kind: methodId, topics: textTopics(data, p.text[0].name) }
-    else payload = { kind: methodId, summary: `${method.title} ran against ${data.length} in-memory rows.` }
-    selectedMethod = methodId
-    result = { id: Date.now().toString(), version, method: methodId, title: method.title, payload, createdAt: new Date().toISOString(), source: datasetName, scope: data.length }
-    saved.unshift(result); saved = saved.slice(0, 20)
-    go('results'); toast(`${method.title} finished in your browser.`)
-  }
-  function grouped(data, groupField, valueField, kind) {
-    const groups = new Map()
-    for (const row of data) {
-      const key = valueAt(row, groupField); const value = valueAt(row, valueField) === '' ? NaN : Number(valueAt(row, valueField))
-      if (!key || !Number.isFinite(value)) continue
-      const group = groups.get(key) ?? []; group.push(value); groups.set(key, group)
-    }
-    const entries = [...groups.entries()].map(([key, values]) => ({ label: key, count: values.length, total: values.reduce((sum, value) => sum + value, 0), mean: values.reduce((sum, value) => sum + value, 0) / values.length })).sort((a, b) => a.label.localeCompare(b.label))
-    return { kind, groupField, valueField, entries }
-  }
-  function dailySeries(data, dateField, valueField) {
-    const values = new Map()
-    data.forEach((row) => { const date = valueAt(row, dateField); const value = Number(valueAt(row, valueField)); if (date && Number.isFinite(value)) values.set(date, value) })
-    return [...values].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }))
-  }
-  function changePointResult(series) {
-    const values = series.map((item) => item.value)
-    const minimumSegment = 3
-    let best = { split: -1, error: Infinity, beforeMean: 0, afterMean: 0 }
-    for (let split = minimumSegment; split <= values.length - minimumSegment; split += 1) {
-      const before = values.slice(0, split); const after = values.slice(split)
-      const beforeMean = before.reduce((sum, value) => sum + value, 0) / before.length
-      const afterMean = after.reduce((sum, value) => sum + value, 0) / after.length
-      const error = before.reduce((sum, value) => sum + (value - beforeMean) ** 2, 0) + after.reduce((sum, value) => sum + (value - afterMean) ** 2, 0)
-      if (error < best.error) best = { split, error, beforeMean, afterMean }
-    }
-    return { kind: 'change-point-analysis', series, splitDate: series[best.split]?.date ?? null, beforeMean: best.beforeMean, afterMean: best.afterMean, meanChange: best.afterMean - best.beforeMean, note: 'Exploratory single mean-shift scan; no significance or causal claim.' }
-  }
-  function controlChartResult(series, baselineCount) {
-    const baseline = series.slice(0, baselineCount).map((item) => item.value)
-    const center = baseline.reduce((sum, value) => sum + value, 0) / baseline.length
-    const meanMovingRange = baseline.slice(1).reduce((sum, value, index) => sum + Math.abs(value - baseline[index]), 0) / (baseline.length - 1)
-    const sigmaEstimate = meanMovingRange / 1.128
-    const lowerLimit = center - 3 * sigmaEstimate
-    const upperLimit = center + 3 * sigmaEstimate
-    const signals = series.slice(baselineCount).map((item, offset) => ({ ...item, index: baselineCount + offset })).filter((item) => item.value < lowerLimit || item.value > upperLimit)
-    return { kind: 'process-control-drift', series, baselineCount, center, lowerLimit, upperLimit, signals, note: 'Individuals chart limits use the first 60 observations as the declared baseline. Signals prompt review; they do not prove drift or its cause.' }
-  }
-  function textTopics(data, field) {
-    const words = new Map()
-    data.forEach((row) => {
-      const normalized = valueAt(row, field).toLowerCase()
-      const key = normalized.includes('dashboard') ? 'Dashboard performance' : normalized.includes('search') ? 'Search experience' : normalized.includes('mobile') ? 'Mobile usability' : normalized.includes('support') ? 'Support response' : normalized.includes('export') ? 'Export workflow' : normalized.includes('notification') ? 'Notification timing' : 'Other feedback'
-      words.set(key, (words.get(key) ?? 0) + 1)
-    })
-    return [...words.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count)
-  }
-  function renderResults() {
-    if (!result) return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 04 · RESULTS</span><h2>Your analysis dashboard</h2><p>Run a supported method from the analysis plan to see its saved result here.</p></div></div><div class="surface empty-state"><strong>No analysis has been run yet</strong>Choose a method from your plan. A run will create an interactive result dashboard in this browser.</div><button class="button primary" data-action="analysis">Back to analysis plan →</button>`
-    const payload = result.payload
-    let body = ''
-    if (payload.columns) body = `<div class="result-stats">${payload.columns.map((item) => `<div class="result-stat"><small>${esc(item.name)} · ${item.count ?? activeRows().length} values</small><strong>${item.examples ? `${item.count} flagged` : item.q1 !== undefined ? `Q1 ${fmt(item.q1)} · Median ${fmt(item.median)} · Q3 ${fmt(item.q3)}` : `Mean ${fmt(item.mean)}`}</strong><small>${item.min !== undefined ? `Range ${fmt(item.min)} to ${fmt(item.max)}` : `Blank: ${item.missing}`}</small></div>`).join('')}</div>`
-    else if (payload.entries) { const max = Math.max(...payload.entries.map((entry) => entry.mean), 0.00001); body = `<div class="bar-list">${payload.entries.map((item) => `<div class="bar-row"><span>${esc(item.label)}</span><div class="bar-track"><i style="width:${Math.max(3, item.mean / max * 100)}%"></i></div><strong>${fmt(item.mean)}</strong></div>`).join('')}</div><p class="small muted">${esc(payload.valueField)} summarized by ${esc(payload.groupField)} · ${fmt(payload.entries.reduce((sum, entry) => sum + entry.count, 0))} rows included.</p>` }
-    else if (payload.topics) { const max = Math.max(...payload.topics.map((item) => item.count), 1); body = `<div class="bar-list">${payload.topics.map((item) => `<div class="bar-row"><span>${esc(item.label)}</span><div class="bar-track"><i style="width:${item.count / max * 100}%"></i></div><strong>${item.count}</strong></div>`).join('')}</div><p class="small muted">Simple keyword grouping for this portfolio demonstration. It is not semantic clustering, validated themes, or sentiment analysis.</p>` }
-    else if (payload.series) { const series = payload.series; const mean = series.reduce((s, item) => s + item.value, 0) / series.length; const isControl = payload.kind === 'process-control-drift'; const signals = payload.signals ?? []; const details = isControl ? `<div class="result-stat"><small>Later points outside control limits</small><strong>${signals.length}</strong><small>Limits ${fmt(payload.lowerLimit)} to ${fmt(payload.upperLimit)}</small></div>` : `<div class="result-stat"><small>Candidate shift</small><strong>${esc(payload.splitDate ?? 'No split')}</strong><small>Mean change ${fmt(payload.meanChange ?? 0)}</small></div>`; body = `<div class="result-stats"><div class="result-stat"><small>Observed dates</small><strong>${fmt(series.length)}</strong></div><div class="result-stat"><small>Overall mean</small><strong>${fmt(mean)}</strong></div>${details}</div><div class="bar-list">${series.filter((_, index) => index % 8 === 0 || index === series.length - 1).map((item) => `<div class="bar-row"><span>${item.date}</span><div class="bar-track"><i style="width:${Math.max(4, Math.min(item.value / Math.max(...series.map((point) => point.value)) * 100, 100))}%"></i></div><strong>${fmt(item.value)}</strong></div>`).join('')}</div><p class="small muted">${esc(payload.note)} This visual is descriptive; it does not establish a cause.</p>` }
-    else if (payload.findings) body = `<div class="result-stats"><div class="result-stat"><small>Rows reviewed</small><strong>${fmt(payload.rows)}</strong></div><div class="result-stat"><small>Fields</small><strong>${payload.fields}</strong></div><div class="result-stat"><small>Blank cells</small><strong>${fmt(payload.missingCells)}</strong></div></div><div class="callout" style="margin-top:13px">This review describes observed data and recorded quality clues. It does not run the other methods or invent business interpretations.</div>`
-    else if (payload.series === undefined && payload.findings === undefined && payload.entries === undefined && payload.columns === undefined && payload.topics === undefined) body = `<pre class="small" style="white-space:pre-wrap">${esc(JSON.stringify(payload, null, 2))}</pre>`
-    return `<div class="section-heading"><div><span class="eyebrow purple">STAGE 03 · CALCULATED RESULTS</span><h2>${esc(result.title)}</h2><p>Calculated locally from ${fmt(result.scope)} rows in <strong>${esc(result.source)}</strong> · v${result.version} · ${result.version === version ? 'current version' : 'older version — rerun for current data'}.</p></div><span class="tag ready">CALCULATED LOCALLY</span></div><div class="timeline">${['Overview','Profile','Quality','Preparation','Analysis','Results'].map((step, index) => `<button class="${index === 5 ? 'active' : ''}" data-goto="${['overview','profile','quality','preparation','analysis','results'][index]}">${step}</button>`).join('')}</div><div class="surface"><div class="section-heading"><div><h3>What the calculation found</h3><p>Source: ${esc(result.source)} · ${new Date(result.createdAt).toLocaleString()}</p></div><button class="button" data-action="export-result">Download result JSON ↓</button></div>${body}<div class="callout amber" style="margin-top:16px">Interpret results in context. Synthetic sample values are for demonstrating the interface and are not real-world conclusions.</div></div><div class="button-row"><button class="button dark" data-action="analysis">← Back to analysis plan</button><button class="button" data-action="overview">Return to overview</button></div>`
-  }
-  function renderEvidence() {
-    return (result ? '<div class="surface selected-evidence"><span class="eyebrow">SELECTED RUN · ' + esc(result.id) + '</span><h3>' + esc(result.title) + '</h3><p class="small">' + esc(result.source) + ' · v' + result.version + ' · ' + result.scope + ' rows</p><button class="button" data-goto="results">Return to this result</button><details><summary>Inspect calculation payload</summary><pre>' + esc(JSON.stringify(result.payload,null,2)) + '</pre></details></div>' : '') + '<div class="section-heading"><div><h2>Calculation evidence</h2><p>Saved runs retain their original source and version. Up to 20 runs are stored locally.</p></div></div>' + (saved.length ? saved.map(r => '<article class="surface"><span class="tag ' + (r.version === version ? 'ready' : 'limited') + '">' + (r.version === version ? 'CURRENT VERSION' : 'Earlier dataset version') + '</span><h3>' + esc(r.title) + '</h3><p class="small">' + esc(r.source) + ' · v' + r.version + ' · ' + r.scope + ' rows · ' + esc(new Date(r.createdAt).toLocaleString()) + '</p><button class="button" data-open="' + r.id + '">Inspect saved result</button></article>').join('') : '<div class="surface empty-state"><strong>No evidence yet</strong>Run an eligible analysis to save its calculation and source version.<button class="button" data-goto="analysis">Choose an analysis</button></div>')
-  }
-  function evidenceSummary(r) {
-    const p = r.payload
-    if (p.columns) return p.columns.map(c => c.name + ': ' + (c.examples ? c.count + ' values flagged for review' : c.median !== undefined ? 'median ' + fmt(c.median) : 'mean ' + fmt(c.mean))).join('; ')
-    if (p.entries) return p.entries.length + ' observed groups summarized using ' + p.valueField + '.'
-    if (p.topics) return p.topics.map(t => t.label + ': ' + t.count).join('; ')
-    if (p.signals) return p.signals.length + ' later observations fell outside the declared control limits.'
-    if (p.splitDate) return 'Candidate mean shift at ' + p.splitDate + '; observed mean change ' + fmt(p.meanChange) + '.'
-    return p.rows + ' records reviewed; ' + p.missingCells + ' blank cells observed.'
-  }
-  function renderInsights() {
-    const current = saved.filter(r => r.version === version)
-    return '<div class="section-heading"><div><h2>What the evidence supports</h2><p>Rule-based summaries of completed calculations. No AI response is simulated or generated.</p></div></div>' + (current.length ? current.map(r => '<article class="surface"><span class="tag ready">COMPLETED CALCULATION</span><h3>' + esc(r.title) + '</h3><p class="small">This run inspected ' + r.scope + ' rows from ' + esc(r.source) + ' v' + r.version + '. ' + esc(evidenceSummary(r)) + ' Inspect its evidence before drawing a business conclusion.</p><button class="button" data-open="' + r.id + '">Inspect evidence</button></article>').join('') : '<div class="surface empty-state"><strong>No current-version insights</strong>Complete an analysis on this version first.<button class="button" data-goto="analysis">Go to analysis plan</button></div>')
-  }
-  function renderRecommendations() {
-    const q = analyzeQuality()
-    return '<div class="section-heading"><div><h2>Suggested next steps</h2><p>Rule-based guidance, not executed actions or AI advice.</p></div></div><div class="surface"><span class="tag limited">PROPOSED · NOT EXECUTED</span><h3>Review the source before interpreting results</h3><p class="small">' + q.duplicates + ' exact duplicate rows and ' + q.p.missing + ' blank cells observed. Confirm field meanings and review quality findings before deciding on preparation.</p><div class="button-row"><button class="button" data-goto="profile">Review meanings</button><button class="button" data-goto="preparation">Review proposed preparation</button></div></div><div class="surface"><h3>Keep conclusions tied to a version</h3><p class="small">After preparation, rerun analyses on the new version. Older evidence stays available for comparison.</p><button class="button" data-goto="evidence">Review saved evidence</button></div>'
-  }
-  function renderDeliverables() {
-    const current = saved.filter(r => r.version === version)
-    return '<div class="section-heading"><div><h2>Deliverables</h2><p>Real local downloads. No server-side report generation or upload.</p></div></div><div class="surface report-preview"><span class="eyebrow purple">REPORT PREVIEW · CURRENT VERSION</span><h2>Investigation report</h2><p>' + esc(datasetName) + ' · v' + version + ' · ' + activeRows().length + ' records</p><p class="small">' + profile().columns.length + ' fields · ' + profile().missing + ' blank cells · ' + current.length + ' completed runs on this version.</p><h3>Included calculations</h3>' + (current.length ? '<ul>' + current.map(r => '<li>' + esc(r.title) + ' · ' + r.scope + ' rows</li>').join('') + '</ul>' : '<p class="small">No current-version calculation is available yet.</p>') + '<div class="callout">Synthetic sample data is illustrative. CSV results are calculated from your local file. This report does not infer causes or business decisions.</div><div class="button-row"><button class="button primary" data-report ' + (!current.length ? 'disabled' : '') + '>Download investigation JSON</button><button class="button" data-goto="analysis">' + (current.length ? 'Add another calculation' : 'Run an analysis to enable report') + '</button></div></div>'
-  }
-  function bindContent() {
-    content.querySelectorAll('[data-confirm]').forEach(el => el.addEventListener('click', () => { meanings[el.dataset.confirm] = true; render(); toast('Field meaning confirmed by you.') }))
-    content.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => { result = saved.find(r => r.id === el.dataset.open); go('results') }))
-    content.querySelectorAll('[data-report]').forEach(el => el.addEventListener('click', () => { download('prepstack-investigation-v' + version + '.json', JSON.stringify({ dataset: datasetName, version, rowCount: activeRows().length, meanings, analyses: saved.filter(r => r.version === version), note: 'Local demo export; no causal inference.' }, null, 2), 'application/json'); toast('Investigation JSON download requested.') }))
-    content.querySelectorAll('[data-action="start"]').forEach((el) => el.addEventListener('click', () => go('profile')))
-    content.querySelectorAll('[data-action="upload"]').forEach((el) => el.addEventListener('click', () => $('#fileInput').click()))
-    content.querySelectorAll('[data-action="analysis"]').forEach((el) => el.addEventListener('click', () => go('analysis')))
-    content.querySelectorAll('[data-action="quality"]').forEach((el) => el.addEventListener('click', () => go('quality')))
-    content.querySelectorAll('[data-action="preparation"]').forEach((el) => el.addEventListener('click', () => go('preparation')))
-    content.querySelectorAll('[data-action="overview"]').forEach((el) => el.addEventListener('click', () => go('overview')))
-    content.querySelectorAll('[data-goal]').forEach((el) => el.addEventListener('click', () => {
-      const id = el.dataset.goal
-      goals = goals.includes(id) ? goals.filter((item) => item !== id) : [...goals, id]
-      if (!goals.length) goals = ['explore']
-      render()
-    }))
-    content.querySelectorAll('[data-run]').forEach((el) => el.addEventListener('click', async () => { el.disabled = true; el.textContent = 'Calculating locally…'; content.setAttribute('aria-busy','true'); await new Promise(resolve => setTimeout(resolve, 180)); try { runMethod(el.dataset.run) } catch { toast('Calculation failed. Review your data and try again.'); render() } finally { content.removeAttribute('aria-busy') } }))
-    content.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => go(el.dataset.goto)))
-    content.querySelectorAll('[data-action="apply-cleaning"]').forEach((el) => el.addEventListener('click', applyCleaning))
-    content.querySelectorAll('[data-action="undo-cleaning"]').forEach((el) => el.addEventListener('click', () => { cleanedRows = null; version += 1; preparationDone = false; toast('Original in-memory source restored.'); render() }))
-    content.querySelectorAll('[data-action="export-result"]').forEach((el) => el.addEventListener('click', exportResult))
-  }
-  function applyCleaning() {
-    const selected = [...content.querySelectorAll('[data-clean]:checked')].map((el) => el.dataset.clean)
-    if (!selected.length || selected.includes('none')) { toast('Choose a preparation action first.'); return }
-    let next = activeRows().map((row) => ({ ...row }))
-    if (selected.includes('duplicates')) { const seen = new Set(); next = next.filter((row) => { const key = JSON.stringify(row); if (seen.has(key)) return false; seen.add(key); return true }) }
-    if (selected.includes('trim')) next = next.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value.trim()])))
-    if (JSON.stringify(next) === JSON.stringify(activeRows())) { toast('No supported change was applied. Blank values remain unchanged.'); return }
-    version += 1; cleanedRows = next; preparationDone = true; toast(`Preview updated to ${next.length.toLocaleString()} rows. Source is unchanged.`); render()
-  }
-  function exportResult() {
-    if (!result) return
-    download(`${result.method}-result.json`, JSON.stringify({ ...result, portfolioDemo: true, note: 'Browser-only illustrative result. Not a server-saved analysis.' }, null, 2), 'application/json')
-  }
-  function download(name, text, mime) {
-    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([text], { type: mime })); link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 500)
-  }
-
-  nav.addEventListener('click', (event) => { const button = event.target.closest('[data-view]'); if (button) go(button.dataset.view) })
-  $('#stageTabs').addEventListener('click', (event) => { const button = event.target.closest('[data-view]'); if (button) go(button.dataset.view) })
-  $('#fileInput').addEventListener('change', async (event) => {
-    const file = event.target.files?.[0]; if (!file) return
-    try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('Choose a CSV under 10 MB for this browser demo.')
-      const parsed = parseCsv(await file.text())
-      if (!parsed.length) throw new Error('The CSV contains a header but no data rows.')
-      version += 1; meanings = {}; rows = parsed; cleanedRows = null; preparationDone = false; result = null; fileName = file.name; datasetName = file.name
-      toast(`Loaded ${parsed.length.toLocaleString()} rows from ${file.name}. The file stayed in this browser.`); go('profile')
-    } catch (error) { toast(error instanceof Error ? error.message : 'Could not read this CSV.') }
-    event.target.value = ''
-  })
-  $('#resetDemo').addEventListener('click', () => { version = 1; saved = []; meanings = {}; rows = makeSampleRows(); cleanedRows = null; result = null; goals = ['explore']; view = 'overview'; fileName = ''; datasetName = 'Service quality · sample'; preparationDone = false; location.hash = 'overview'; toast('Sample workspace reset.'); render() })
-  $('#exportButton').addEventListener('click', () => {
-    if (result) exportResult()
-    else download('prepstack-portfolio-demo-summary.json', JSON.stringify({ title: 'PREPSTACK browser-only portfolio demo', dataset: datasetName, rowCount: activeRows().length, profile: profile().columns.map(({ name, type, missing, distinct }) => ({ name, type, missing, distinct })), goals, note: 'No data leaves the browser.' }, null, 2), 'application/json')
-  })
-  $('#saveWorkspace').addEventListener('click', async () => { const button = $('#saveWorkspace'); button.disabled = true; button.textContent = 'Saving…'; await new Promise(resolve => setTimeout(resolve, 150)); persist(); button.disabled = false; button.textContent = 'Save workspace'; toast(persistenceError || 'Workspace saved locally on this device.'); if(persistenceError) render() })
-  $('#mode').addEventListener('change', event => { mode = event.target.value; render(); toast('Presentation updated. Calculations are unchanged.') })
-  window.addEventListener('hashchange', () => { readRoute(); render() })
-  const settingsDialog = $('#settingsDialog')
-  $('#openSettings').addEventListener('click', () => { $('#themePreference').value = window.prepstackTheme.get(); $('#themeStatus').textContent = 'Preference applies across every workspace view.'; settingsDialog.showModal() })
-  $('#closeSettings').addEventListener('click', () => settingsDialog.close())
-  settingsDialog.addEventListener('close', () => $('#openSettings').focus())
-  $('#themePreference').addEventListener('change', event => { const savedPreference = window.prepstackTheme.set(event.target.value); $('#themeStatus').textContent = savedPreference ? 'Appearance saved on this device.' : 'Appearance applied for this session. Local storage is unavailable.' })
-  window.prepstackApp = { go, save: persist, applyOnboarding(context) { mode=context.mode; const mapping={explore:'explore',performance:'performance',compare:'compare',customer:'performance',product:'feature'}; goals=[...new Set(context.goals.map(id=>mapping[id]).filter(Boolean))]; if(!goals.length) goals=['explore']; render() }, state: () => ({ view, mode, version, datasetName, result, rows: activeRows().length, saved }) }
-  readRoute()
-  render()
+  function parseDelimited(text,delimiter){const matrix=[];let record=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++}else quoted=!quoted}else if(c===delimiter&&!quoted){record.push(cell);cell=''}else if(c==='\n'&&!quoted){record.push(cell.replace(/\r$/,''));matrix.push(record);record=[];cell=''}else cell+=c}if(quoted)throw Error('Unclosed quoted value.');if(cell||record.length){record.push(cell.replace(/\r$/,''));matrix.push(record)}const headers=(matrix.shift()||[]).map(x=>x.replace(/^\uFEFF/,'').trim());if(!headers.length||headers.some(x=>!x)||new Set(headers).size!==headers.length)throw Error('Provide unique, nonblank column names.');return matrix.filter(r=>r.some(c=>c!=='')).map((r,i)=>{if(r.length!==headers.length)throw Error('Record '+(i+2)+' has an unexpected column count.');return Object.fromEntries(headers.map((f,i)=>[f,r[i]]))})}
+  async function parseFile(file){if(file.size>10*1024*1024)throw Error(file.name+': exceeds 10 MB.');const ext=file.name.split('.').pop().toLowerCase();if(ext==='xlsx')throw Error('XLSX parsing is unavailable in this frontend. Convert to CSV or explicitly load the synthetic demo dataset.');const text=await file.text();let data;if(ext==='csv'||ext==='tsv')data=parseDelimited(text,ext==='tsv'?'\t':',');else if(ext==='json')data=JSON.parse(text);else if(ext==='jsonl'||ext==='ndjson')data=text.split(/\r?\n/).filter(l=>l.trim()).map(l=>JSON.parse(l));else throw Error('Unsupported format. Choose CSV, TSV, JSON, JSON Lines, or XLSX (unavailable parser).');if(!Array.isArray(data)||!data.length||data.some(r=>!r||Array.isArray(r)||typeof r!=='object'))throw Error('Provide a nonempty array of record objects.');const headers=[...new Set(data.flatMap(Object.keys))];if(!headers.length)throw Error('At least one field is required.');if(headers.length>500)throw Error('Maximum 500 columns per file.');if(data.some(r=>Object.values(r).some(v=>v!==null&&typeof v==='object')))throw Error('Nested objects are unsupported; flatten them first.');return {name:file.name,rows:data.map(r=>Object.fromEntries(headers.map(f=>[f,r[f]==null?'':String(r[f])]))),source:'Local file: '+file.name,synthetic:false}}
+  function upload(){pendingFiles=[];joinPreview=null;openDialog('Upload / replace source','<p>Accepted formats: CSV, TSV, JSON, JSON Lines, XLSX. Limits: 10 MB per file, 500 columns.</p><p class="small">CSV, TSV, JSON and JSON Lines are parsed locally. XLSX parsing is unavailable. No arbitrary file is presented as processed.</p><div class="file-drop" id="dropArea" tabindex="0" role="button" aria-label="Choose files or drop files here">Drop files here, or '+button('Choose files','choose-files',true)+'</div><p role="status" id="uploadStatus"></p><div id="uploadChoices"></div>'+button('Load synthetic demo dataset','load-fixture'));const area=$('#dropArea');area.addEventListener('dragover',e=>e.preventDefault());area.addEventListener('drop',e=>{e.preventDefault();loadFiles([...e.dataTransfer.files])});area.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileInput').click()}})}
+  async function loadFiles(files){if(!$('#investigationDialog').open)upload();$('#uploadStatus').textContent='Reading files locally…';try{const parsed=[];for(const f of files)parsed.push(await parseFile(f));pendingFiles=parsed;$('#uploadStatus').textContent=parsed.length+' files parsed locally. Choose how to use them.';$('#uploadChoices').innerHTML='<div class="button-row">'+button('Keep files as separate datasets','import-separate',true)+button('Stack compatible structures','import-stack',false,parsed.length<2?'disabled':'')+button('Join using selected keys','join-setup',false,parsed.length<2?'disabled':'')+'</div>'+(parsed.length===1?button('Replace selected dataset source (new version)','replace-source'):'')}catch(e){pendingFiles=[];$('#uploadStatus').textContent=e.message;$('#uploadStatus').className='callout rose';$('#uploadChoices').innerHTML=''}}
+  function addDataset(item){const id=crypto.randomUUID();state.datasets.push({id,name:item.name,synthetic:item.synthetic,source:item.source,versions:[{id:1,rows:item.rows,synthetic:item.synthetic,source:item.source,createdAt:new Date().toISOString(),operations:[]}],selected:1,roles:{},decisions:{},contribution:'no',contract:{},relationships:[]});state.datasetId=id}
+  function keyStats(source,target,sourceKey,targetKey){const sourceValues=source.map(r=>String(r[sourceKey]??'').trim()),targetValues=target.map(r=>String(r[targetKey]??'').trim()),targetSet=new Set(targetValues.filter(Boolean));return {blankSource:sourceValues.filter(v=>!v).length,blankTarget:targetValues.filter(v=>!v).length,duplicateSource:sourceValues.filter(Boolean).length-new Set(sourceValues.filter(Boolean)).size,duplicateTarget:targetValues.filter(Boolean).length-new Set(targetValues.filter(Boolean)).size,unmatched:sourceValues.filter(v=>v&&!targetSet.has(v)).length,unmatchedTarget:targetValues.filter(v=>v&&!new Set(sourceValues.filter(Boolean)).has(v)).length}}
+  function joinSetup(){openDialog('Join different structures','<p>Choose sources and explicit keys. This is an inner join: unmatched and blank-key records are excluded. Duplicate keys can expand output.</p><form id="joinForm"><label>Left source<select name="left">'+pendingFiles.map((d,i)=>'<option value="'+i+'">'+esc(d.name)+'</option>').join('')+'</select></label><label>Right source<select name="right">'+pendingFiles.map((d,i)=>'<option value="'+i+'" '+(i===1?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label><label>Left key<input name="leftKey" required list="joinKeys"></label><label>Right key<input name="rightKey" required list="joinKeys"></label><datalist id="joinKeys">'+[...new Set(pendingFiles.flatMap(d=>fields(d.rows)))].map(f=>'<option value="'+esc(f)+'">').join('')+'</datalist><button class="button primary">Preview join</button></form><div id="joinPreview"></div>')}
+  function qualityReport(){return {dataset:dataset().name,synthetic:dataset().synthetic,version:version().id,rowCount:rows().length,columns:fields().length,diagnostics:diagnostics(),decisions:dataset().decisions,operations:version().operations,versions:dataset().versions.map(v=>({version:v.id,rows:v.rows.length,operations:v.operations}))}}
+  document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(headings[action]){go(action);return}try{
+    if(action==='upload')upload();if(action==='choose-files')$('#fileInput').click();if(action==='close-dialog')$('#investigationDialog').close();
+    if(action==='confirm-role'){dataset().roles[b.dataset.field]=$('#role'+b.dataset.index).value;save();render();toast('User-declared role confirmed.')}
+    if(action==='decision'){dataset().decisions[b.dataset.finding]=b.dataset.choice;dirty=true;render();toast('Decision reviewed; not executed. Save it in Preparation.')}
+    if(action==='save-decisions'){if(save()){dirty=false;toast('Reviewed decisions saved. No data changed.')}else render()}
+    if(action==='save-leave'){if(save()){dirty=false;$('#investigationDialog').close();go(pendingRoute)}else toast(storageError)}
+    if(action==='discard-leave'){try{const previous=JSON.parse(localStorage.getItem(storageKey)||'null');dataset().decisions=previous?.datasets.find(d=>d.id===dataset().id)?.decisions||{};state.preparationDraft=previous?.preparationDraft||null}catch{}dirty=false;$('#investigationDialog').close();go(pendingRoute)}
+    if(action==='apply'){if(dataset().selected!==1||dataset().decisions.trim!=='approved')return;b.disabled=true;b.textContent='Applying approved preparation…';await new Promise(r=>setTimeout(r,200));const original=dataset().versions[0],count=diagnostics(original.rows).whitespace.filter(c=>c.field==='Category').length;const prepared=original.rows.map(r=>({...r,...('Category'in r?{Category:String(r.Category).trim()}:{})}));const id=Math.max(...dataset().versions.map(v=>v.id))+1;dataset().versions.push({id,rows:prepared,synthetic:original.synthetic??dataset().synthetic,source:original.source??dataset().source,createdAt:new Date().toISOString(),operations:[{description:'Trim surrounding Category whitespace; retain missing Region unresolved',count}]});dataset().selected=id;dirty=false;save();render();toast('Preparation completed. v'+id+' created; v1 retained.')}
+    if(action==='run'){const selectedContext=dataset().id+':'+version().id+':'+JSON.stringify(inputs(b.dataset.method));b.disabled=true;b.textContent='Calculating locally…';await new Promise(r=>setTimeout(r,180));if(selectedContext!==dataset().id+':'+version().id+':'+JSON.stringify(inputs(b.dataset.method)))throw Error('Dataset or field selection changed. Run the analysis again.');await execute(b.dataset.method)}
+    if(action==='open-run'){state.selectedRun=b.dataset.runId;save();go('results')}
+    if(action==='maximize'){const el=$('#runDashboard');el.classList.toggle('dashboard-maximized');b.textContent=el.classList.contains('dashboard-maximized')?'Restore dashboard':'Maximize dashboard';b.setAttribute('aria-pressed',String(el.classList.contains('dashboard-maximized')))}
+    if(action==='load-fixture'){state.datasets=state.datasets.filter(d=>d.id!=='retail');state.datasets.unshift(fixture());state.datasetId='retail';state.saved=state.saved.filter(r=>r.datasetId!=='retail');state.selectedRun=null;save();$('#investigationDialog').close();go('profile')}
+    if(action==='import-separate'){pendingFiles.forEach(addDataset);save();$('#investigationDialog').close();go('profile')}
+    if(action==='import-stack'){const headers=fields(pendingFiles[0].rows).sort();if(pendingFiles.some(d=>JSON.stringify(fields(d.rows).sort())!==JSON.stringify(headers)))throw Error('Cannot stack: column names do not match exactly. Keep separate or join using keys.');addDataset({name:'Stacked files',rows:pendingFiles.flatMap(d=>d.rows),synthetic:false,source:'Stacked locally: '+pendingFiles.map(d=>d.name).join(', ')});save();$('#investigationDialog').close();go('profile')}
+    if(action==='replace-source'){const item=pendingFiles[0],id=Math.max(...dataset().versions.map(v=>v.id))+1;dataset().versions.push({id,rows:item.rows,synthetic:false,source:item.source,createdAt:new Date().toISOString(),operations:[{description:'Replaced source from '+item.name,count:item.rows.length}]});dataset().source=item.source;dataset().synthetic=false;dataset().selected=id;dataset().decisions={};dataset().roles={};save();$('#investigationDialog').close();go('profile')}
+    if(action==='join-setup')joinSetup();if(action==='join-confirm'){if(!joinPreview)return;addDataset({name:'Joined files',rows:joinPreview.rows,source:joinPreview.source,synthetic:false});save();$('#investigationDialog').close();go('profile')}
+    if(action==='save-rules'){state.rules=Object.values(dataset().contract).map(r=>({...r}));save();toast('Reusable rule set saved locally.')}if(action==='load-rules'){state.rules.forEach(rule=>{if(fields().includes(rule.field))dataset().contract[rule.field]=validateRule(rule)});save();render();toast('Matching declared rules applied and revalidated.')}
+    if(action==='quality-json')download('data-quality-cleaning-report.json',qualityReport());if(action==='run-json'&&run())download('analysis-'+run().id+'.json',run());
+    if(action==='quality-report')openDialog('Data quality & cleaning report · preview','<p>Dataset/version: '+esc(dataset().name)+' v'+version().id+'. PDF export unavailable.</p><pre>'+esc(JSON.stringify(qualityReport(),null,2))+'</pre>');
+    if(action==='analytical-report'&&run())openDialog('Analytical report · preview','<p>'+esc(run().title)+' · '+esc(run().source)+' v'+run().version+'. PDF export unavailable.</p>'+resultTable(run())+'<p>'+esc(run().validationStatus.status+' · '+run().validationStatus.detail)+'</p><p>'+esc(run().limitations)+'</p>');
+  }catch(error){toast(error.message);const status=$('#uploadStatus');if(status)status.textContent=error.message}})
+  function validateRule(rule){const data=rows(),allowed=rule.allowed.split(',').map(v=>v.trim()).filter(Boolean),values=data.map(r=>String(r[rule.field]??'').trim()),counts=new Map();values.filter(Boolean).forEach(v=>counts.set(v,(counts.get(v)||0)+1));let violations=data.filter((r,i)=>{const v=values[i];return (rule.required&&!v)||(v&&rule.unique&&counts.get(v)>1)||(v&&allowed.length&&!allowed.includes(v))||(v&&rule.min!==''&&(!Number.isFinite(Number(v))||Number(v)<Number(rule.min)))||(v&&rule.max!==''&&(!Number.isFinite(Number(v))||Number(v)>Number(rule.max)))}).length;if(rule.cross)violations+=data.filter(r=>String(r.Units??'').trim()&&String(r.Revenue??'').trim()&&Number(r.Units)>=0&&Number(r.Revenue)<0).length;return {...rule,violations}}
+  document.addEventListener('submit',event=>{const form=event.target;if(!['contractForm','relationshipForm','joinForm','presentationForm'].includes(form.id))return;event.preventDefault();try{const data=Object.fromEntries(new FormData(form));
+    if(form.id==='contractForm'){if(data.min!==''&&data.max!==''&&Number(data.min)>Number(data.max))throw Error('Minimum cannot exceed maximum.');if(data.cross&&(!fields().includes('Revenue')||!fields().includes('Units')))throw Error('This cross-field declaration requires both Units and Revenue.');const rule=validateRule({...data,required:!!data.required,unique:!!data.unique,cross:!!data.cross});dataset().contract[data.field]=rule;state.preparationDraft=null;dirty=false;save();render();toast('Explicit declaration saved; '+rule.violations+' rule violations.')}
+    if(form.id==='relationshipForm'){const target=state.datasets.find(d=>d.id===data.target),targetRows=target.versions.find(v=>v.id===target.selected).rows;if(!fields(targetRows).includes(data.targetKey))throw Error('Target key does not exist in the selected target dataset.');const stats=keyStats(rows(),targetRows,data.sourceKey,data.targetKey);relationshipResult='Relationship check only: '+stats.unmatched+' orphan source keys, '+stats.blankSource+' blank source keys, '+stats.blankTarget+' blank target keys, '+stats.duplicateSource+' duplicate source keys, '+stats.duplicateTarget+' duplicate target keys. '+(data.unique&&stats.duplicateTarget?'Required target uniqueness failed.':'Declared uniqueness requirement satisfied or not required.');dataset().relationships.push({target:data.target,sourceVersion:version().id,targetVersion:target.selected,...data,stats});save();render()}
+    if(form.id==='joinForm'){if(data.left===data.right)throw Error('Select two different sources.');const left=pendingFiles[data.left],right=pendingFiles[data.right];if(!fields(left.rows).includes(data.leftKey)||!fields(right.rows).includes(data.rightKey))throw Error('Choose keys that exist in their respective sources.');const stats=keyStats(left.rows,right.rows,data.leftKey,data.rightKey),lookup=new Map();right.rows.forEach(r=>{const k=String(r[data.rightKey]??'').trim();if(k){const group=lookup.get(k)||[];group.push(r);lookup.set(k,group)}});const joined=[];left.rows.forEach(l=>{const k=String(l[data.leftKey]??'').trim();if(!k)return;(lookup.get(k)||[]).forEach(r=>{if(joined.length>=20000)throw Error('Join exceeds the demo preview limit of 20,000 rows.');const merged={...l};Object.entries(r).forEach(([f,v])=>{let name=f;while(Object.hasOwn(merged,name))name='Right · '+name;merged[name]=v});joined.push(merged)})});if(!joined.length)throw Error('No matched records. Check keys before joining.');if(fields(joined).length>500)throw Error('Joined output exceeds 500 columns.');joinPreview={rows:joined,source:'Inner join: '+left.name+' ['+data.leftKey+'] → '+right.name+' ['+data.rightKey+']'};$('#joinPreview').innerHTML='<h3>Join preview · '+joined.length+' output records</h3><p>'+stats.duplicateSource+' duplicate left keys · '+stats.duplicateTarget+' duplicate right keys · '+stats.unmatched+' unmatched left keys · '+stats.unmatchedTarget+' unmatched right keys · '+stats.blankSource+' blank left keys · '+stats.blankTarget+' blank right keys.</p>'+table(joined.slice(0,5))+button('Confirm join and create dataset','join-confirm',true)}
+    if(form.id==='presentationForm'){const r=run();if(!r)throw Error('Select a saved run first.');const suitable=r.chart&&r.output.length<=10;presentation={...data,runId:r.id,version:r.version};const palettes={plum:'palette-plum',teal:'palette-teal',blue:'palette-blue'};openDialog('Presentation · preview only','<p>PPTX export unavailable. This is a browser preview, not a generated presentation file.</p><article class="slide-preview '+palettes[data.palette]+'"><span class="eyebrow">SYNTHETIC / LOCAL DEMO REPORT</span><h2>'+esc(data.title)+'</h2><p>'+esc(data.subtitle)+'</p><p>'+esc(data.introduction||'')+'</p><small>Saved run '+r.id+' · '+esc(r.source)+' v'+r.version+'</small></article><article class="slide-preview '+palettes[data.palette]+'"><h3>'+r.title+'</h3>'+(suitable?chart(r,data.chart==='column'):resultTable(r))+'<p class="small">'+esc(r.limitations)+'</p></article>')}
+  }catch(e){toast(e.message);if(form.id==='joinForm')$('#joinPreview').innerHTML='<p class="callout rose" role="alert">'+esc(e.message)+'</p>';else{let error=form.querySelector('[role=alert]');if(!error){error=document.createElement('p');error.setAttribute('role','alert');form.append(error)}error.textContent=e.message}}})
+  function updateSavedTable(event){const wrapper=event.target.closest('[data-saved-table]');if(!wrapper)return;const r=state.saved.find(r=>r.id===wrapper.dataset.savedTable);if(!r)return;wrapper.querySelector('[data-table-body]').innerHTML=Saved.tableRows(r,{query:wrapper.querySelector('[data-table-query]').value,sort:wrapper.querySelector('[data-table-sort]').value,direction:wrapper.querySelector('[data-table-direction]').value})}
+  document.addEventListener('input',updateSavedTable)
+  document.addEventListener('change',updateSavedTable)
+  document.addEventListener('input',e=>{if(e.target.closest('#contractForm')){const form=$('#contractForm');const values=Object.fromEntries(new FormData(form));['required','unique','cross'].forEach(name=>values[name]=form.elements.namedItem(name).checked);state.preparationDraft={datasetId:dataset().id,values};dirty=true}if(e.target.closest('#joinForm')){joinPreview=null;$('#joinPreview').innerHTML='<p>Join settings changed. Preview again before confirming.</p>'}})
+  document.addEventListener('change',e=>{const el=e.target;if(el.closest('#joinForm')){joinPreview=null;$('#joinPreview').innerHTML='<p>Join settings changed. Preview again before confirming.</p>'}if(el.id==='datasetSelect'){state.datasetId=el.value;relationshipResult=null;save();render()}if(el.id==='versionSelect'){dataset().selected=Number(el.value);save();render()}if(el.name==='contribution'){dataset().contribution=el.value;save();toast('Preference updated. No data transmitted.')}if(el.dataset.method&&el.dataset.input){state.inputs??={};state.inputs[dataset().id]??={};state.inputs[dataset().id][el.dataset.method]={...inputs(el.dataset.method),[el.dataset.input]:el.value};save();render()}})
+  $('#stageTabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)go(b.dataset.view)})
+  $('#fileInput').multiple=true;$('#fileInput').accept='.csv,.tsv,.json,.jsonl,.ndjson,.xlsx';$('#fileInput').addEventListener('change',e=>{const files=[...e.target.files];if(files.length)loadFiles(files);e.target.value=''})
+  $('#mode').addEventListener('change',e=>{state.mode=e.target.value;save();render()})
+  $('#saveWorkspace').addEventListener('click',()=>{if(save()){dirty=false;toast('Workspace saved locally.')}else toast(storageError)})
+  $('#resetDemo').addEventListener('click',()=>{state={datasets:[fixture()],datasetId:'retail',saved:[],selectedRun:null,mode:state.mode,goal:'Compare retail performance',question:'How does revenue vary by category and month?',rules:[]};dirty=false;save();go('overview')})
+  $('#exportButton').addEventListener('click',()=>download('investigation-summary.json',{quality:qualityReport(),runs:state.saved}))
+  $('#openSettings').addEventListener('click',()=>{$('#themePreference').value=window.prepstackTheme.get();$('#settingsDialog').showModal()});$('#closeSettings').addEventListener('click',()=>$('#settingsDialog').close());$('#settingsDialog').addEventListener('close',()=>$('#openSettings').focus());$('#themePreference').addEventListener('change',e=>{$('#themeStatus').textContent=window.prepstackTheme.set(e.target.value)?'Appearance saved locally.':'Appearance applied; storage unavailable.'})
+  window.addEventListener('hashchange',()=>{const previous=view;readRoute();if(dirty&&previous==='preparation'&&view!==previous){const next=view;view=previous;history.replaceState(null,'','#preparation');go(next);return}render()});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+  window.prepstackApp={go,openUpload:upload,save,state:()=>({view,mode:state.mode,version:version().id,datasetName:dataset().name,result:run(),rows:rows().length,saved:state.saved}),applyOnboarding(c){state.mode=c.mode;state.goal=c.goals.length?c.goals.join(', '):c.customGoal||'Explore data';state.question=c.specificQuestion;save();render()}}
+  readRoute();render()
 })()
