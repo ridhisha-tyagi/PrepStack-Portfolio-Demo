@@ -76,3 +76,17 @@ Help & getting started explains the four workflow stages, links to existing view
 `app.webmanifest` and `icons/prepstack.svg` provide PREPSTACK install branding. The install action is offered only after a browser `beforeinstallprompt` event. The UI reports the actual prompt outcome and only identifies completion when the browser emits `appinstalled`. No offline behavior or successful installation is simulated or promised. Browser support and secure hosting determine availability.
 
 Run `node tests/settings.cjs` for non-browser checks of sections, disclosures, help content, focus-restoration hooks, duplicate-save prevention, and browser-event-gated install wording. Dataset mutation rollback, dependent-record deletion, and empty-state behavior are checked in `tests/investigation.cjs`.
+
+## Four-stage handoffs and version-specific review
+
+Versions now record their source/preparation kind instead of using the version number as a completion flag. A replacement source is labeled `source-replacement` and starts with a fresh quality review; it is not called prepared. Preparation can operate on an explicitly approved selected source version, keeps its parent version, and records executed operations. Quality decisions and review completion belong to each version. A prepared version may retain the reviewed unresolved findings from its recorded parent; replacements never inherit those approvals. Legacy versions migrate conservatively and require review confirmation.
+
+Preparation provides Continue to Analysis Plan, and Results provides Prepare deliverables. Stage navigation remains flexible. Running on a version without completed quality review opens an acknowledgement dialog; only an explicit choice proceeds, and the saved run records whether review was completed or skipped with acknowledgement. Blocked methods remain blocked.
+
+Deliverables warns when its quality/cleaning source differs from its selected saved analytical run and provides an action to align the selected dataset/version to that run. The global action is now Export investigation summary, with a scope preview. Its JSON includes the selected dataset/version quality report and only completed runs for the selected investigation/version, rather than pretending to export the current screen. Empty workspaces also remain empty after reload instead of silently recreating the fixture.
+
+Non-browser investigation checks include skipped-review acknowledgement, direct handoff actions, replacement-source labeling, per-version decisions, and report-context mismatch notices.
+
+## Visual refinement — priority 1
+
+The journey indicator, stage banner, stage tabs, central content, and footer share a 1,200px maximum workspace frame and the existing responsive page gutters. The ten workspace views use a shared contextual-label/title/supporting-copy heading treatment with a consistently spaced optional action group, including empty workspace headings. Related panel/dialog actions use a wrapping action group with a 12px gap; existing explicit button rows remain grouped. This pass changes alignment, heading rhythm, and action spacing only. Palette changes, mobile mode-selector placement, caption-size cleanup, and broader responsive CSS consolidation remain separate priorities. Validation uses the existing non-browser suites; rendered appearance is left for live review.
