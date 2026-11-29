@@ -94,3 +94,9 @@ The journey indicator, stage banner, stage tabs, central content, and footer sha
 ## Visual refinement — priority 2
 
 Interactive controls now use a separate stronger border token; decorative panel borders remain subtle. Context and illustrative tags use neutral styling, eligible/approved states use informational styling, completed states use success styling, and warning/error colors remain reserved for caution and blockers. Approval labels explicitly distinguish approval from execution. In mobile layouts the mode selector occupies the top bar’s normal grid/flex flow; absolute offsets and compensating workspace top padding are overridden. Priority 3 palette naming, caption cleanup, and broader CSS consolidation remain deferred. Control-border contrast was checked numerically for both appearance modes, and existing non-browser suites pass.
+
+## Visual refinement — priority 3
+
+The stylesheet is formatted by component and breakpoint, with 72 superseded declarations removed without changing the remaining cascade order. A code-based comparison preserved final exact-selector declarations across 13 viewport widths before the intentional caption/palette adjustments. Visible captions previously declared at 10–11px now use a 12px minimum; intentionally hidden zero-size labels are not treated as visible captions.
+
+Presentation palette names now match their coordinated tones: Plum & lilac, Teal & slate, and Blue & sand. Dedicated light/dark slate and sand tokens replace reuse of success/information backgrounds for palette accents. The alternate palettes tint presentation surfaces and secondary details without altering semantic status colors. Palette caption contrast is checked against both its soft background and normal surface. Existing non-browser suites pass; no browser or visual test was run.
