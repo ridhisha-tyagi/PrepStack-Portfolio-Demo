@@ -1,0 +1,1 @@
+{"id":"./","name":"PREPSTACK","short_name":"PREPSTACK","description":"prep once, decide well! A browser-local data investigation demo.","start_url":"./","scope":"./","display":"standalone","background_color":"#f4edf3","theme_color":"#f4edf3","icons":[{"src":"icons/prepstack.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}

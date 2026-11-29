@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="manifest" href="app.webmanifest" />
+  <link rel="icon" href="icons/prepstack.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#f4edf3" />
   <meta name="description" content="Explore the PREPSTACK portfolio demo: an interactive, browser-only data analysis journey." />
   <title>PREPSTACK — Interactive portfolio demo</title>
@@ -18,7 +20,7 @@
     <header class="topbar"><button class="quiet-button icon-button mobile-nav-toggle" id="openNavigation" aria-label="Open navigation" aria-controls="navigationDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <a class="brand" href="#overview" aria-label="PREPSTACK overview"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg></span><span>PREPSTACK</span></a>
       <div class="topbar-center" id="workspaceContext">Portfolio workspace / Overview</div>
-      <div class="top-actions"><button class="quiet-button icon-button" id="openSettings" aria-label="Open appearance settings" title="Appearance settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></button><button class="quiet-button icon-button" id="openHelp" aria-label="Help and documentation" title="Help and documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3v2m-1 3h.01"/></svg></button><button class="quiet-button" id="openAgent" aria-controls="agentPanel" aria-expanded="false">Agent</button><button class="user-avatar" id="openAccount" aria-label="Open account preferences" title="Account preferences">R</button><label class="mode-label" for="mode">Presentation mode<select id="mode"><option>Solopreneur</option><option>Business</option><option selected>Data Analyst</option></select></label></div>
+      <div class="top-actions"><button class="quiet-button icon-button" id="openSettings" aria-label="Open application settings" title="Application settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></button><button class="quiet-button icon-button" id="openHelp" aria-label="Help and documentation" title="Help and documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3v2m-1 3h.01"/></svg></button><button class="quiet-button" id="openAgent" aria-controls="agentPanel" aria-expanded="false">Agent</button><button class="user-avatar" id="openAccount" aria-label="Open account preferences" title="Account preferences">R</button><label class="mode-label" for="mode">Presentation mode<select id="mode"><option>Solopreneur</option><option>Business</option><option selected>Data Analyst</option></select></label></div>
     </header>
     <div class="workspace">
       <aside class="sidebar" id="desktopSidebar" aria-label="Workspace navigation"></aside>
@@ -37,13 +39,16 @@
     <dialog id="workspaceDialog" aria-labelledby="workspaceTitle"><h2 id="workspaceTitle">Create a workspace</h2><p class="small">Start an independent local investigation with the sample dataset.</p><form id="workspaceForm" novalidate><label for="workspaceName">Workspace name</label><input id="workspaceName" name="workspaceName" maxlength="60" autocomplete="off" required aria-describedby="workspaceValidation"><p class="validation" id="workspaceValidation" role="alert"></p><div class="button-row"><button class="button" type="button" data-close="workspaceDialog">Cancel</button><button class="button primary" id="createWorkspace" type="submit">Create workspace</button></div></form></dialog>
     <dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">Help &amp; documentation</h2><p>prep once, decide well!</p><details open><summary>Your four-stage journey</summary><p>Ingest a CSV or explore the sample. Review quality and prepare a copy. Run eligible analyses, inspect evidence, then export deliverables.</p></details><details><summary>Local demo boundaries</summary><p>Data and workspaces stay in this browser. Authentication is not connected. The Agent uses scripted local guidance, not an AI service. CSV reads, calculations, and JSON downloads are real.</p></details><div class="button-row"><button class="button primary" data-close="helpDialog">Got it</button></div></dialog>
     <dialog id="accountDialog" aria-labelledby="accountTitle"><h2 id="accountTitle">Your demo profile</h2><span class="tag sample">Demo account</span><button class="button text" id="signOut">Sign out</button><p class="small">Local preferences only · no authentication service.</p><form id="accountForm"><label for="preferredName">Preferred name</label><input id="preferredName" maxlength="40" required autocomplete="given-name"><div class="button-row"><button class="button" type="button" data-close="accountDialog">Cancel</button><button class="button primary" type="submit">Save name</button></div></form></dialog>
-    <dialog id="settingsDialog" aria-labelledby="settingsTitle"><div class="section-heading"><div><span class="eyebrow">WORKSPACE PREFERENCES</span><h2 id="settingsTitle">Appearance</h2></div><button class="quiet-button" id="closeSettings" aria-label="Close appearance settings">Close</button></div><p>Choose how PREPSTACK looks on this device.</p><div class="button-row settings-actions"><button class="button" id="saveWorkspace">Save workspace</button><button class="button" id="resetDemo">Reset demo</button></div><label for="themePreference">Color theme</label><select id="themePreference"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select><p class="small" id="themeStatus" role="status"></p><details><summary>About local preferences</summary><p class="small">Your theme is saved in this browser. System follows your device appearance automatically. Dataset calculations are unchanged.</p></details></dialog>
+    <div hidden><button id="saveWorkspace">Save workspace</button><button id="resetDemo">Reset demo</button></div>
+    <dialog id="settingsDialog" class="application-settings" aria-labelledby="settingsTitle"></dialog>
     <div class="toast" id="toast" role="status"></div>
   </div>
   <input aria-label="Choose a local CSV file" id="fileInput" type="file" accept=".csv,text/csv" hidden />
   <script src="saved-analysis.js"></script>
   <script src="app.js"></script>
+  <script src="agent.js"></script>
   <script src="shell.js"></script>
   <script src="journey.js"></script>
+  <script src="settings.js"></script>
 </body>
 </html>

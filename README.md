@@ -4,7 +4,7 @@ PREPSTACK is a Data Intelligence Platform: **prep once, decide well!** This inde
 
 ## Run and deploy
 
-Open `index.html`, or serve this folder through a localhost-only static server. Deploy the repository root as static assets, including `index.html`, `styles.css`, `theme.js`, `saved-analysis.js`, `app.js`, `shell.js`, and `journey.js`. Cloudflare Pages can use no framework, `exit 0` as the build command, and `.` as output directory. No environment variables are required.
+Open `index.html`, or serve this folder through a localhost-only static server. Deploy the repository root as static assets, including `index.html`, `styles.css`, `theme.js`, `saved-analysis.js`, `app.js`, `agent.js`, `shell.js`, `journey.js`, and `settings.js`. Cloudflare Pages can use no framework, `exit 0` as the build command, and `.` as output directory. No environment variables are required.
 
 Noto Sans loads through Google Fonts, with Arial/sans-serif fallback. All JavaScript is dependency-free. Inline SVG provides the line icons.
 
@@ -54,3 +54,25 @@ The investigation dashboard separates completed work on the selected investigati
 `saved-analysis.js` registers renderers by family. Category results use signed bars and a zero baseline; date results use a monthly time series; numeric results use per-field saved quartile/range diagrams with counts, missingness, mean, median, min/max, and sample standard deviation where calculable. Distribution bins are saved with new numeric runs. Unsupported families show an unavailable visualization, not a generic chart with fabricated values. SVG marks include saved-value tooltips and labels; tables provide identical accessible values, local scrolling, search, sort, numeric alignment, and explicit missing-versus-zero formatting. Presentation column charts are offered only for suitable category results.
 
 Run `node tests/saved-analysis.cjs` and `node tests/investigation.cjs` for non-browser checks. These cover signed/zero values, monthly aggregation, numeric quartiles and distribution counts, canonical metadata, saved-output isolation, legacy migration, unsupported charts, exact version retention, missing selected runs, and investigation empty states. Visual/live review is left to the user; no browser testing is required for this change.
+
+## Contextual Agent
+
+`agent.js` implements a deterministic, network-free planning scaffold. The shell labels it **Local planning scaffold · no LLM**, displays the current workspace, selected dataset/version, shape, blank-cell count, goals, and workflow view, and supplies screen-specific prompts. User and deterministic assistant messages are visually distinct from saved calculation outputs and stamped with the context captured when sent. The composer supports Enter to send, Shift+Enter for a newline, a sending indicator, and error/retry feedback. Conversation and composer state survive panel collapse/expansion within the current page session.
+
+Explicit `Add Category comparison`, `Remove Numeric profile`, and equivalent known-method requests update a separate session-only draft, scoped to the current workspace/investigation/dataset. Draft additions do not execute a method or change its eligibility. The scaffold never modifies profile roles, dataset values, preparation decisions, or saved runs, and never calculates new numerical findings in a reply. Recorded preparation counts and saved-run metadata may be explained with their source context. Drafts/messages are not persisted across reloads.
+
+No live provider is integrated or advertised. No external request occurs. The provider disclosure explains that any future real integration must obtain consent identifying shared/excluded data and the recipient before processing; no provider retention/privacy guarantee is invented.
+
+Run `node tests/agent.cjs` for non-browser checks of contextual responses, explicit/idempotent draft operations, blocked methods, unchanged source context, selected-run provenance, error handling, prompt coverage, and absence of network/storage calls.
+
+## Global settings and help
+
+Application settings is a native modal dialog with eight sections: Profile, Preferences, Notifications, Workspace, Data & privacy, Connections, Security, and Plan & usage. It displays onboarding/profile context, provides persistent Light/Dark/System appearance, links to workspace switching/creation and upload, and explicitly identifies unavailable notification, sharing, SQL, production-security, billing, and usage-meter features. Only implemented local controls are offered. Saving guards prevent duplicate requests and surface errors with retry.
+
+Dataset contribution opt-in/withdrawal stores a dataset-specific choice locally with no transmission. Failed writes roll back the choice. Deletion requires typing the selected dataset name, removes all retained versions and dependent runs/inputs/relationships, and rolls back on storage failure. Deleting the final dataset leaves an empty workspace with an upload entry rather than silently reloading the sample. The UI makes no backup/provider/account erasure promises.
+
+Help & getting started explains the four workflow stages, links to existing views, and defines Eligible, Blocked, Proposed, Completed, Illustrative, and Earlier dataset version. Settings/help use native modal focus containment and Escape dismissal, explicit opener-focus restoration, and responsive section navigation.
+
+`app.webmanifest` and `icons/prepstack.svg` provide PREPSTACK install branding. The install action is offered only after a browser `beforeinstallprompt` event. The UI reports the actual prompt outcome and only identifies completion when the browser emits `appinstalled`. No offline behavior or successful installation is simulated or promised. Browser support and secure hosting determine availability.
+
+Run `node tests/settings.cjs` for non-browser checks of sections, disclosures, help content, focus-restoration hooks, duplicate-save prevention, and browser-event-gated install wording. Dataset mutation rollback, dependent-record deletion, and empty-state behavior are checked in `tests/investigation.cjs`.
