@@ -13,27 +13,33 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="reference-theme.css" />
 </head>
 <body>
   <section id="journey" class="journey" aria-label="Welcome and onboarding" hidden></section>
   <div class="app-shell">
     <header class="topbar"><button class="quiet-button icon-button mobile-nav-toggle" id="openNavigation" aria-label="Open navigation" aria-controls="navigationDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <a class="brand" href="#overview" aria-label="PREPSTACK overview"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Zm-9 9 9 5 9-5m-18 5 9 5 9-5"/></svg></span><span>PREPSTACK</span></a>
-      <div class="topbar-center" id="workspaceContext">Portfolio workspace / Overview</div>
-      <div class="top-actions"><button class="quiet-button icon-button" id="openSettings" aria-label="Open application settings" title="Application settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></button><button class="quiet-button icon-button" id="openHelp" aria-label="Help and documentation" title="Help and documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3v2m-1 3h.01"/></svg></button><button class="quiet-button" id="openAgent" aria-controls="agentPanel" aria-expanded="false">Agent</button><button class="user-avatar" id="openAccount" aria-label="Open account preferences" title="Account preferences">R</button><label class="mode-label" for="mode">Presentation mode<select id="mode"><option>Solopreneur</option><option>Business</option><option selected>Data Analyst</option></select></label></div>
+      <a class="brand" href="#overview" aria-label="PREPSTACK overview"><img class="brand-mark" src="icons/prepstack.svg" alt="" width="32" height="32" /><span>PREPSTACK</span></a>
+      <span class="environment-badge"><i aria-hidden="true"></i> LOCAL DEMO</span><div class="topbar-center" id="workspaceContext">My workspace / Overview</div>
+      <div class="top-actions"><button class="quiet-button icon-button" id="openSettings" aria-label="Open application settings" title="Application settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg></button><button class="quiet-button icon-button" id="openHelp" aria-label="Help and documentation" title="Help and documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3v2m-1 3h.01"/></svg></button><button class="user-avatar" id="openAccount" aria-label="Open account preferences" title="Account preferences">R</button><label class="mode-label" for="mode">Presentation mode<select id="mode"><option>Solopreneur</option><option>Business</option><option selected>Data Analyst</option></select></label></div>
     </header>
     <div class="workspace">
       <aside class="sidebar" id="desktopSidebar" aria-label="Workspace navigation"></aside>
       <main class="main-area">
-        <div class="workflow" aria-label="Workflow stages"><span>01 Data ingestion</span><span>02 Cleaning &amp; preparation</span><span>03 Analysis</span><span>04 Deliverables</span></div><div class="stage-banner"><div><span class="eyebrow" id="stageContext">STAGE 01 · PREPSTACK WORKFLOW</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
+        <div class="workspace-frame">
+        <div class="stage-banner"><div><span class="eyebrow" id="stageContext">STAGE 01 · PREPSTACK WORKFLOW</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
         <div class="stage-tabs" id="stageTabs">
           <button class="active" data-view="overview">Overview</button><button data-view="profile">Data profile</button><button data-view="quality">Quality</button><button data-view="preparation">Preparation</button><button data-view="analysis">Analysis</button><button data-view="results">Results</button>
         <button class="" data-view="evidence">Evidence</button><button class="" data-view="insights">Insights</button><button class="" data-view="recommendations">Recommendations</button><button class="" data-view="deliverables">Deliverables</button></div>
         <section tabindex="-1" class="content" id="content" aria-live="polite"></section>
         <footer class="footer"><span>PREPSTACK</span><span>Illustrative portfolio experience · browser-only processing</span><button id="exportButton">Export investigation summary ↓</button></footer>
+        </div>
+        <div class="workflow journey-dock" aria-label="Workflow stages"><span>01 Data ingestion</span><span>02 Cleaning &amp; preparation</span><span>03 Analysis</span><span>04 Deliverables</span></div>
+
       </main>
       <aside class="agent-panel" id="agentPanel" aria-label="PREPSTACK Agent" hidden></aside>
     </div>
+    <button class="scout-launcher" id="openAgent" aria-controls="agentPanel agentDrawer" aria-expanded="false" aria-label="Open PREPSTACK Agent with Scout" title="Ask Scout · PREPSTACK Agent"><img src="icons/scout.svg" alt="" width="72" height="72"><span>Scout</span></button>
     <dialog id="navigationDrawer" class="navigation-drawer" aria-label="Workspace navigation"><button class="quiet-button drawer-close" data-close="navigationDrawer">Close navigation</button><div id="mobileSidebar"></div></dialog>
     <dialog id="agentDrawer" class="agent-drawer" aria-label="PREPSTACK Agent"><div id="mobileAgent"></div></dialog>
     <dialog id="workspaceDialog" aria-labelledby="workspaceTitle"><h2 id="workspaceTitle">Create a workspace</h2><p class="small">Start an independent local investigation with the sample dataset.</p><form id="workspaceForm" novalidate><label for="workspaceName">Workspace name</label><input id="workspaceName" name="workspaceName" maxlength="60" autocomplete="off" required aria-describedby="workspaceValidation"><p class="validation" id="workspaceValidation" role="alert"></p><div class="button-row"><button class="button" type="button" data-close="workspaceDialog">Cancel</button><button class="button primary" id="createWorkspace" type="submit">Create workspace</button></div></form></dialog>
