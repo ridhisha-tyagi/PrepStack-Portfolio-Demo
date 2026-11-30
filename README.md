@@ -39,7 +39,7 @@ Dataset relationships validate a selected dataset/key pair, including optional t
 
 The shell provides four workflow stages, ten views, workspace creation/switching, a persistent compact rail, tablet/mobile drawers, local profile preferences, and a scripted Agent. Agent responses are labeled local guidance, not AI responses. Light/Dark/System preferences use semantic tokens and persist in `prepstack-theme`. Dense tables remain in focusable horizontal-scroll containers.
 
-Welcome and five-step onboarding store mode, role, work area, goal areas, specific question, custom goal, and name separately. Preferences guide presentation and investigation context, not dataset evidence. Names do not affect calculations. Demo sign-in uses fixed `demo@prepstack.test`, password `demo`, verification code `123456`, and a sessionStorage marker. Passwords are cleared after validation, never stored or transmitted. Email verification/reset are explicitly simulated. Review onboarding and sign-out remain available in the workspace.
+Welcome and five-step onboarding store mode, role, work area, goal areas, specific question, custom goal, and name separately. Preferences guide presentation and investigation context, not dataset evidence. Names do not affect calculations. The frontend opens to Welcome to PREPSTACK and the tagline. Welcome opens the five-step onboarding directly, restoring saved answers without requiring an account. No sign-in, verification, password reset, or sign-out flow is present. Review onboarding remains available in the workspace.
 
 ## Verification
 
