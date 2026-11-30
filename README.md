@@ -4,7 +4,7 @@ PREPSTACK is a Data Intelligence Platform: **prep once, decide well!** This inde
 
 ## Run and deploy
 
-Open `index.html`, or serve this folder through a localhost-only static server. Deploy the repository root as static assets, including `index.html`, `styles.css`, `theme.js`, `saved-analysis.js`, `app.js`, `agent.js`, `shell.js`, `journey.js`, and `settings.js`. Cloudflare Pages can use no framework, `exit 0` as the build command, and `.` as output directory. No environment variables are required.
+Open `index.html`, or serve this folder through a localhost-only static server. Deploy the repository root as static assets, including `index.html`, `styles.css`, `reference-theme.css`, `icons/`, `app.webmanifest`, `theme.js`, `saved-analysis.js`, `app.js`, `agent.js`, `shell.js`, `journey.js`, and `settings.js`. Cloudflare Pages can use no framework, `exit 0` as the build command, and `.` as output directory. No environment variables are required.
 
 Noto Sans loads through Google Fonts, with Arial/sans-serif fallback. All JavaScript is dependency-free. Inline SVG provides the line icons.
 
@@ -89,7 +89,7 @@ Non-browser investigation checks include skipped-review acknowledgement, direct 
 
 ## Visual refinement — priority 1
 
-The journey indicator, stage banner, stage tabs, central content, and footer share a 1,200px maximum workspace frame and the existing responsive page gutters. The ten workspace views use a shared contextual-label/title/supporting-copy heading treatment with a consistently spaced optional action group, including empty workspace headings. Related panel/dialog actions use a wrapping action group with a 12px gap; existing explicit button rows remain grouped. This pass changes alignment, heading rhythm, and action spacing only. Palette changes, mobile mode-selector placement, caption-size cleanup, and broader responsive CSS consolidation remain separate priorities. Validation uses the existing non-browser suites; rendered appearance is left for live review.
+The journey indicator, stage banner, stage tabs, central content, and footer share a shared maximum workspace frame (subsequently updated by the reference identity pass) and the existing responsive page gutters. The ten workspace views use a shared contextual-label/title/supporting-copy heading treatment with a consistently spaced optional action group, including empty workspace headings. Related panel/dialog actions use a wrapping action group with a 12px gap; existing explicit button rows remain grouped. This pass changes alignment, heading rhythm, and action spacing only. Palette changes, mobile mode-selector placement, caption-size cleanup, and broader responsive CSS consolidation remain separate priorities. Validation uses the existing non-browser suites; rendered appearance is left for live review.
 
 ## Visual refinement — priority 2
 
@@ -100,3 +100,22 @@ Interactive controls now use a separate stronger border token; decorative panel 
 The stylesheet is formatted by component and breakpoint, with 72 superseded declarations removed without changing the remaining cascade order. A code-based comparison preserved final exact-selector declarations across 13 viewport widths before the intentional caption/palette adjustments. Visible captions previously declared at 10–11px now use a 12px minimum; intentionally hidden zero-size labels are not treated as visible captions.
 
 Presentation palette names now match their coordinated tones: Plum & lilac, Teal & slate, and Blue & sand. Dedicated light/dark slate and sand tokens replace reuse of success/information backgrounds for palette accents. The alternate palettes tint presentation surfaces and secondary details without altering semantic status colors. Palette caption contrast is checked against both its soft background and normal surface. Existing non-browser suites pass; no browser or visual test was run.
+
+## Current stage layout and workflow
+
+The current reference identity uses dark shell chrome, a 64px desktop top bar, a compact stage banner, a shared source/version strip, and a numbered workflow dock. Stage cards use 16–18px padding, 16px body text and 14px tables. Mobile controls retain 44px minimum heights. Scout opens the existing local Agent and occupies reserved space beside the dock. Light/Dark/System preferences remain supported.
+
+`styles.css` provides base functional components; `reference-theme.css` owns the reference identity and compact stage rules. Shared stage gutters and spacing use local tokens. Keep stage-specific overrides scoped to `.workspace-frame` so onboarding, settings and Agent controls retain their own sizing. The historical visual-refinement notes above describe earlier passes rather than the current layout dimensions.
+
+Quality review counts blank cells and surrounding whitespace across observed fields. Explicit approval captures the affected trim fields; retained Category-only approvals cannot authorize trimming other fields. Preparation creates a retained-source copy and preserves unresolved missingness. Missing cells are acknowledged, not approved as a repair. Confirmed Identifier roles enable field-specific duplicate summaries; no exhaustive quality validation is claimed. Analysis cards expand for field configuration, and Deliverables groups current investigation/version runs separately from earlier or unrelated work.
+
+Run all non-browser regression checks from the repository root:
+
+```sh
+node tests/investigation.cjs
+node tests/saved-analysis.cjs
+node tests/agent.cjs
+node tests/settings.cjs
+```
+
+There is no dependency installation or compilation step. Serve or deploy the repository root with all referenced local styles, scripts and icons. Rendering, responsive fit and perceived readability still require live review; these checks validate behavior and saved-output contracts.

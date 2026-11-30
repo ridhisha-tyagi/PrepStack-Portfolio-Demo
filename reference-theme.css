@@ -1,8 +1,6 @@
 /* Original PREPSTACK reference identity. Functional styles stay in styles.css. */
-.scout-launcher {position:fixed;right:24px;bottom:24px;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:104px;min-height:112px;padding:10px;background:linear-gradient(145deg,#35283f,#201929);color:#f5edf8;border:2px solid #c7b8d1;border-radius:30px;box-shadow:0 10px 28px rgba(35,25,46,.22);cursor:pointer;font:700 13px 'Noto Sans',Arial,sans-serif}
-.scout-launcher img {display:block;width:72px;height:72px}.scout-launcher:hover {background:#40304e;border-color:#89e2db}.scout-launcher:focus-visible {outline:3px solid var(--teal);outline-offset:4px}.scout-launcher[aria-expanded=true] {visibility:hidden}.agent-title .scout-avatar {width:40px;height:40px;flex:none;object-fit:contain}
-@media(min-width:651px) {.main-area>.journey-dock {width:min(850px,calc(100% - 144px))}}
-@media(max-width:650px) {.scout-launcher {right:16px;bottom:calc(100px + env(safe-area-inset-bottom));width:66px;min-height:76px;border-radius:22px;padding:6px;font-size:12px}.scout-launcher img {width:48px;height:48px}}
+.scout-launcher {position:static;grid-column:2;grid-row:2;justify-self:end;align-self:center;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:68px;padding:4px;background:linear-gradient(145deg,#35283f,#201929);color:#f5edf8;border:2px solid #c7b8d1;border-radius:18px;cursor:pointer;font:700 12px 'Noto Sans',Arial,sans-serif}
+.scout-launcher img {display:block;width:44px;height:44px}.scout-launcher:hover {background:#40304e;border-color:#89e2db}.scout-launcher:focus-visible {outline:3px solid var(--teal);outline-offset:4px}.scout-launcher[aria-expanded=true] {visibility:hidden}.agent-title .scout-avatar {width:40px;height:40px;flex:none;object-fit:contain}
 :root {
   --canvas:#f5f3f7; --surface:#fcfaff; --surface-soft:#f5eff9; --work:#faf7fc;
   --text:#302a3b; --muted:#766d82; --border:#e2d6eb; --primary:#40324f;
@@ -10,7 +8,7 @@
   --chrome-bg:#201a29; --chrome-raised:#2c2337; --chrome-text:#eee7f5; --chrome-muted:#c1b4cc; --chrome-border:#51435e;
   --stage-start:#382a46; --stage-end:#44535b; --stage-accent:#86e3d9;
   --gradient-start:#60e4df; --gradient-end:#b78af2; --gradient-ink:#222236;
-  --workspace-width:1600px; --shell-height:76px; --shadow:0 8px 28px rgba(53,36,68,.055);
+  --workspace-width:1600px; --shell-height:64px; --shadow:0 8px 28px rgba(53,36,68,.055);
 }
 :root[data-theme=dark] {
   --canvas:#19161f; --surface:#2a2433; --surface-soft:#302738; --work:#231e2c;
@@ -111,4 +109,101 @@ body {background:var(--canvas)}
 .chart-bar.plum {fill:var(--accent)}.chart-series.teal {stroke:var(--teal)}
 .navigation-drawer .workspace-create-hint {color:var(--chrome-muted)}
 @media(max-width:650px) {.reference-empty h2 {font-size:24px}.reference-empty {min-height:260px}.journey-card {border-radius:22px}.workspace-create-hint {font-size:12px}.agent-drawer {padding-bottom:24px}}
-@media(min-width:651px) {.main-area>.journey-dock {width:min(850px,calc(100% - 144px))}}
+
+/* Compact stage workspace: reclaim space without scaling down data labels. */
+.workspace-frame {
+  --workspace-section-gap:16px;
+  --stage-gutter:28px;
+  --workspace-action-gap:8px;
+  border-radius:20px;
+}
+.workspace-frame>.stage-banner {min-height:80px;padding:14px var(--stage-gutter);gap:12px}
+.workspace-frame .stage-banner h1 {font-size:clamp(26px,2vw,34px);margin-top:4px;line-height:1.15}
+.workspace-frame>.stage-tabs {padding:6px var(--stage-gutter);gap:6px}
+.workspace-frame .stage-tabs button {padding:6px 12px;min-height:36px;font-size:14px}
+.workspace-frame>.content {padding:18px var(--stage-gutter) 24px;scroll-padding:16px}
+.workspace-frame>.footer {padding:6px var(--stage-gutter)}
+.workspace-frame .surface,.workspace-frame .card,.workspace-frame .method-card,.workspace-frame .hero-card {padding:18px;border-radius:12px}
+.workspace-frame .screen-heading.section-heading {margin:16px 0;gap:12px}
+.workspace-frame .section-heading {margin:22px 0 12px;gap:12px}
+.workspace-frame .screen-heading h2,.workspace-frame .hero-card h2 {font-size:22px;line-height:1.3}
+.workspace-frame .screen-heading p,.workspace-frame .hero-card p,.workspace-frame .card p,.workspace-frame .method-card p {line-height:1.55}
+.workspace-frame .mode-guidance {margin:12px 0 16px}
+.workspace-frame .provenance {padding-bottom:10px;gap:8px}
+.workspace-frame .metrics {margin:16px 0;gap:12px}
+.workspace-frame .metric {padding:14px 16px;border-radius:12px}
+.workspace-frame .metric strong {font-size:24px;margin:4px 0;line-height:1.25}
+.workspace-frame .card-grid,.workspace-frame .result-stats {gap:12px}
+.workspace-frame .result-stat {padding:14px;border-radius:10px}
+.workspace-frame .result-stat strong {font-size:20px;margin:6px 0}
+.workspace-frame .method-card {gap:12px}
+.workspace-frame .method-status {gap:8px}
+.workspace-frame .button,.workspace-frame .quiet-button {min-height:38px;padding:7px 12px;font-size:14px;line-height:1.5;border-radius:8px}
+.workspace-frame .button-row,.workspace-frame .action-group {margin-top:14px;gap:8px}
+.workspace-frame .screen-heading>.action-group {margin-top:0}
+.workspace-frame .tag {padding:3px 7px}
+.workspace-frame .table-scroll {margin-top:12px;border-radius:10px}
+.workspace-frame td,.workspace-frame th {padding:10px 12px}
+.workspace-frame table {font-size:14px}
+.workspace-frame .empty-state,.workspace-frame .reference-empty {min-height:0;padding:24px}
+.workspace-frame .empty-state strong,.workspace-frame .reference-empty h2 {font-size:22px;line-height:1.3;margin:12px 0 8px}
+.workspace-frame .reference-empty p {line-height:1.55}
+.workspace-frame .empty-state-icon {width:36px;height:36px;border-radius:10px;font-size:20px}
+.workspace-frame .empty-state .button {margin-top:14px}
+.workspace-frame .reference-empty .action-group .button {margin:0}
+.workspace-frame .step-card {padding-top:56px}
+@media(max-width:850px) {
+  .workspace-frame {--stage-gutter:20px}
+}
+@media(max-width:650px) {
+  .workspace-frame>.stage-banner {padding:16px;min-height:80px}
+  .workspace-frame .stage-banner h1 {font-size:26px}
+  .workspace-frame>.stage-tabs {padding:6px 10px;gap:4px}
+  .workspace-frame>.content {padding:16px}
+  .workspace-frame>.footer {padding:8px 16px}
+  .workspace-frame .surface,.workspace-frame .card,.workspace-frame .method-card,.workspace-frame .hero-card {padding:16px}
+  .workspace-frame .empty-state,.workspace-frame .reference-empty {padding:20px}
+  .workspace-frame .button,.workspace-frame .quiet-button,.workspace-frame .stage-tabs button {min-height:44px}
+}
+
+/* Shell space and reading hierarchy shared by all stages. */
+.main-area>.journey-dock {padding:6px 16px;border-radius:18px}
+.journey-dock button {min-height:44px;gap:3px}
+.journey-dock button>span {width:28px;height:28px}
+.workspace-frame .content>.screen-heading:first-of-type {margin-top:12px}
+.workspace-frame .content h3 {font-size:18px;line-height:1.35;margin:0 0 10px}
+.workspace-frame .content {font-size:16px;line-height:1.6}
+.workspace-frame .method-card details {margin-top:10px}
+.workspace-frame .method-card summary {font-size:14px;color:var(--primary);font-weight:600}
+.workspace-frame .advanced-tools {margin-top:20px;border-top:1px solid var(--border);padding-top:14px}
+.workspace-frame .advanced-tools>summary {font-weight:700}
+.workspace {grid-template-rows:minmax(0,1fr) 76px;column-gap:0}
+.workspace>.sidebar,.workspace>.main-area,.workspace>.agent-panel {grid-row:1 / -1}
+.workspace>.main-area {grid-column:2;grid-row:1 / -1;padding-bottom:10px}
+.workspace>.scout-launcher {grid-row:2;margin-right:24px;z-index:8}
+.workspace.agent-open>.agent-panel {grid-column:3}
+@media(min-width:651px) {.main-area>.journey-dock {width:min(850px,calc(100% - 96px));margin-left:0}}
+@media(max-width:650px) {
+ .workspace {display:block}
+ .main-area {padding-bottom:124px}
+ .workspace>.scout-launcher {position:fixed;right:12px;bottom:10px;margin:0;width:54px;min-height:64px;border-radius:16px}
+ .scout-launcher img {width:38px;height:38px}
+ .main-area>.journey-dock {right:76px;left:12px;padding:8px 6px;gap:2px}
+ .journey-dock button>strong {font-size:12px;overflow-wrap:anywhere}
+}
+
+.stage-label-short {display:none}
+@media(max-width:650px) {
+ .journey-dock .stage-label-full {display:none}
+ .journey-dock .stage-label-short {display:inline}
+ .journey-dock button>strong {white-space:nowrap;overflow-wrap:normal}
+ .main-area>.journey-dock {min-height:64px}
+}
+
+/* Desktop uses one viewport frame; mobile scrolls the document. */
+@media(min-width:651px) {
+ .app-shell:not([hidden]) {position:fixed;inset:0;overflow:hidden}
+}
+@media(max-width:650px) {
+ body {min-width:0}
+}
