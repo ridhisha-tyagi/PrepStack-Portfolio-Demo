@@ -9,7 +9,7 @@
     document.documentElement.dataset.theme = resolved
     document.documentElement.style.colorScheme = resolved
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.content = resolved === 'dark' ? '#182334' : '#f6f7ff'
+    if (meta) meta.content = resolved === 'dark' ? '#181818' : '#f5f5f5'
   }
   window.prepstackTheme = { get: () => preference, set(value) {
     if (!['light','dark','system'].includes(value)) return false
