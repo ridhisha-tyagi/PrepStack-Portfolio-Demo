@@ -16,6 +16,14 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
  assert.equal(t.version().id,2);assert.equal(t.rows().length,1000);assert.equal(t.diagnostics().whitespace.length,0);assert.equal(t.diagnostics().regions,12);assert.equal(JSON.stringify(t.dataset().versions[0].rows),before)
  await t.execute('category');const r=t.state().saved[0];assert.equal(r.version,2);assert.equal(r.output.length,5);assert.equal(r.output.reduce((s,r)=>s+r.Revenue,0),t.rows().reduce((s,r)=>s+Number(r.Revenue),0))
  for(const key of ['id','analysisType','title','workspaceId','investigationId','datasetId','datasetVersionId','executionTimestamp','selectedFields','parameters','savedOutput','validationStatus','limitations'])assert(Object.hasOwn(r,key),key)
+ // Presentation charts must use canonical savedOutput without legacy chart/output aliases.
+ assert(!t.deliverables().includes('name="palette"'));
+ context.FormData=function(form){return form.entries};
+ const canonical={...r,id:'canonical-preview'};delete canonical.chart;delete canonical.output;
+ t.state().saved.unshift(canonical);t.state().selectedRun=canonical.id;
+ await t.events.submit[0]({preventDefault(){},target:{id:'presentationForm',entries:[['title','Saved preview'],['subtitle','Canonical output'],['introduction',''],['chart','column']]}});
+ assert(nodes.get('#investigationDialog').innerHTML.includes('<svg'));assert(!nodes.get('#investigationDialog').innerHTML.includes('undefined'));
+ t.state().saved.shift();t.state().selectedRun=r.id;
  const snapshot=JSON.stringify(r.savedOutput);t.dataset().versions.push({id:3,rows:t.rows().map(row=>({...row,Revenue:'0'})),createdAt:new Date().toISOString(),operations:[]});t.dataset().selected=3;assert(t.results().includes('Earlier dataset version'));assert(t.deliverables().includes('Report contexts differ.'));assert(t.deliverables().includes('Align workspace to saved run'));assert.equal(JSON.stringify(r.savedOutput),snapshot);assert(t.evidence().includes('v2'));t.dataset().selected=2
  context.location.hash='#results?run=missing-run';t.readRoute();assert(t.results().includes('This saved result is unavailable.'));assert(t.evidence().includes('This saved result is unavailable.'));assert.equal(t.state().selectedRun,'missing-run');t.state().selectedRun=r.id
  const count=t.state().saved.length;await t.execute('retention');assert.equal(t.state().saved.length,count)

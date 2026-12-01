@@ -30,14 +30,12 @@
       <main class="main-area">
         <div class="workspace-frame">
         <div class="stage-banner"><div><span class="eyebrow" id="stageContext">STAGE 01 · PREPSTACK WORKFLOW</span><h1 id="stageTitle">Overview</h1></div><div class="stage-badges"><span class="dataset-badge" id="datasetBadge">SAMPLE DATA</span><span class="analyst-badge">Data Analyst</span></div></div>
-        <div class="stage-tabs" id="stageTabs">
-          <button class="active" data-view="overview">Overview</button><button data-view="profile">Data profile</button><button data-view="quality">Quality</button><button data-view="preparation">Preparation</button><button data-view="analysis">Analysis</button><button data-view="results">Results</button>
-        <button class="" data-view="evidence">Evidence</button><button class="" data-view="insights">Insights</button><button class="" data-view="recommendations">Recommendations</button><button class="" data-view="deliverables">Deliverables</button></div>
+        <div class="stage-tabs" id="stageTabs"></div>
         <section tabindex="-1" class="content" id="content" aria-live="polite"></section>
         <footer class="footer"><span>PREPSTACK</span><span>Illustrative portfolio experience · browser-only processing</span><button id="exportButton">Export investigation summary ↓</button></footer>
         </div>
         <div class="workspace-footer">
-        <div class="workflow journey-dock" aria-label="Workflow stages"><span>01 Data ingestion</span><span>02 Cleaning &amp; preparation</span><span>03 Analysis</span><span>04 Deliverables</span></div>
+        <div class="workflow journey-dock" aria-label="Workflow stages"></div>
     <button class="scout-launcher" id="openAgent" aria-controls="agentPanel agentDrawer" aria-expanded="false" aria-label="Open PREPSTACK Agent with Scout" title="Ask Scout · PREPSTACK Agent"><img src="icons/scout.svg" alt="" width="72" height="72"><span>Scout</span></button>
         </div>
 
@@ -47,9 +45,8 @@
     <dialog id="navigationDrawer" class="navigation-drawer" aria-label="Workspace navigation"><button class="quiet-button drawer-close" data-close="navigationDrawer">Close navigation</button><div id="mobileSidebar"></div></dialog>
     <dialog id="agentDrawer" class="agent-drawer" aria-label="PREPSTACK Agent"><div id="mobileAgent"></div></dialog>
     <dialog id="workspaceDialog" aria-labelledby="workspaceTitle"><h2 id="workspaceTitle">Create a workspace</h2><p class="small">Start an independent local investigation with the sample dataset.</p><form id="workspaceForm" novalidate><label for="workspaceName">Workspace name</label><input id="workspaceName" name="workspaceName" maxlength="60" autocomplete="off" required aria-describedby="workspaceValidation"><p class="validation" id="workspaceValidation" role="alert"></p><div class="button-row"><button class="button" type="button" data-close="workspaceDialog">Cancel</button><button class="button primary" id="createWorkspace" type="submit">Create workspace</button></div></form></dialog>
-    <dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">Help &amp; documentation</h2><p>prep once, decide well!</p><details open><summary>Your four-stage journey</summary><p>Ingest a CSV or explore the sample. Review quality and prepare a copy. Run eligible analyses, inspect evidence, then export deliverables.</p></details><details><summary>Local demo boundaries</summary><p>Data and workspaces stay in this browser. No account or sign-in is required. The Agent uses scripted local guidance, not an AI service. CSV reads, calculations, and JSON downloads are real.</p></details><div class="button-row"><button class="button primary" data-close="helpDialog">Got it</button></div></dialog>
+    <dialog id="helpDialog" aria-labelledby="helpTitle"><h2 id="helpTitle">Help &amp; getting started</h2></dialog>
     <dialog id="accountDialog" aria-labelledby="accountTitle"><h2 id="accountTitle">Your demo profile</h2><span class="tag sample">Local demo</span><p class="small">Local preferences only · no authentication service.</p><form id="accountForm"><label for="preferredName">Preferred name</label><input id="preferredName" maxlength="40" required autocomplete="given-name"><div class="button-row"><button class="button" type="button" data-close="accountDialog">Cancel</button><button class="button primary" type="submit">Save name</button></div></form></dialog>
-    <div hidden><button id="saveWorkspace">Save workspace</button><button id="resetDemo">Reset demo</button></div>
     <dialog id="settingsDialog" class="application-settings" aria-labelledby="settingsTitle"></dialog>
     <div class="toast" id="toast" role="status"></div>
   </div>
