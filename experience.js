@@ -65,33 +65,47 @@
       }).join('')}</div>` +
       actions(button('Back to preparation','preparation'),button(`Run ${eligible.length} ready ${eligible.length === 1 ? 'analysis' : 'analyses'}`,'run-bundle',true,!eligible.length || !c.matched || !c.reviewCompleted || c.busy ? 'disabled' : ''))
   }
+  function finding(r,saved) {
+    const o = r.savedOutput
+    if (o.valueField) {
+      const ranked = o.rows.filter(row => typeof row[o.valueField] === 'number' && Number.isFinite(row[o.valueField])).slice().sort((a,b) => b[o.valueField]-a[o.valueField])
+      if (!ranked.length) return {title:'No valid result values are available.',copy:'Additional valid observations are needed.',next:'Review the missing inputs before making decisions.',rule:'No ranking is produced without valid saved values.'}
+      const top = ranked[0],ties = ranked.filter(row => row[o.valueField] === top[o.valueField])
+      const names = ties.map(row => row[o.labelField]).join(', ')
+      return {title:ties.length > 1 ? `${names} share the highest ${o.aggregation} of ${o.valueField}.` : `${names} has the highest ${o.aggregation} of ${o.valueField}.`,copy:`${ties.length > 1 ? 'The shared' : 'Its'} saved value is ${saved.format(top[o.valueField],o.valueUnit)}${ties.length === 1 ? ` across ${top.Records} observations` : ''}.`,next:`Review ${names} first to understand ${ties.length > 1 ? 'their' : 'its'} contribution. Check cost and business context before changing investment or targets.`,rule:`Sort the saved ${o.aggregation} values of ${o.valueField} from highest to lowest. Select the largest value and retain every tied group.`}
+    }
+    const field = o.rows.find(row => row.Count > 0)
+    return {title:field ? `${field.Field}: a clearer view of the range.` : 'No valid observations were available.',copy:field ? `Saved minimum: ${saved.format(field.Minimum,o.units?.[field.Field])}. Saved maximum: ${saved.format(field.Maximum,o.units?.[field.Field])}.` : 'Provide additional valid values before drawing conclusions.',next:'Review the range and missing values before using this field for business targets.',rule:field ? `Read the saved minimum and maximum for ${field.Field}, the first field with valid observations. No comparison of differently scaled fields is inferred.` : 'No conclusion is produced without valid saved observations.'}
+  }
+  function trace(c) {
+    const r=c.run,p=r.parameters||{},f=finding(r,c.saved)
+    const chosen=Array.isArray(p.bundlePlan)?p.bundlePlan:[]
+    const matched=r.selectedFields.map((field,i)=>({Variable:r.analysisType==='numeric'?`Numeric field ${i+1}`:i===0?(r.analysisType==='date'?'Date':'Category'):'Numeric measure','Matched dataset field':field}))
+    const step=(n,title,body)=>`<li><span class="trace-number" aria-hidden="true">${n}</span><div><h4>${title}</h4>${body}</div></li>`
+    return `<details class="insight-trace"><summary>Trace this insight</summary><p class="small muted">Follow the recorded path from your question to this finding.</p><ol class="trace-chain">${step('01','What we set out to explore',`<p>${esc(p.exploration||'The exploration question was not recorded with this earlier result.')}</p>${Array.isArray(p.goals)&&p.goals.length?`<p class="small">Goals: ${esc(p.goals.join(' · '))}</p>`:''}`)}${step('02','Which analyses were chosen — and why',`<p>${esc(p.bundle||'Earlier analysis bundle')}</p>${chosen.length?`<ul class="trace-methods">${chosen.map(method=>`<li><strong>${esc(method.title)}</strong> ${tag(method.eligible?'Included':'Blocked',method.eligible?'eligible':'blocked')}<p>${esc(method.reason)}</p></li>`).join('')}</ul>`:'<p>The original bundle selection was not recorded.</p>'}<p><strong>This result:</strong> ${esc(p.selectionReason||'The original selection reason was not recorded.')}</p>`)}${step('03','Which data and fields were used',`<p>${esc(r.source)} · v${r.datasetVersionId} · ${r.savedOutput.sourceRowCount==null?'Unknown record count':r.savedOutput.sourceRowCount.toLocaleString('en-IN')+' records'}</p>${c.table(matched)}<p class="small">${p.fieldConfirmation?'Field matches were confirmed before this analysis.':'Field confirmation was not recorded for this run.'}</p>${Array.isArray(p.preparation)&&p.preparation.length?`<details><summary>Preparation applied to this version</summary><ul>${p.preparation.map(operation=>`<li>${esc(operation.description)} · ${operation.count} affected cells</li>`).join('')}</ul></details>`:''}`)}${step('04','What was calculated',`<p>${esc(c.saved.explanation(r))}</p>${c.saved.metrics(r)}<details><summary>Inspect the calculated values</summary>${c.saved.resultTable(r)}</details>`)}${step('05','How the calculation becomes an insight',`<p>${esc(f.rule)}</p><blockquote><strong>${esc(f.title)}</strong><p>${esc(f.copy)}</p></blockquote>`)}${step('06','What this finding can and cannot tell you',`<p>${esc(r.validationStatus.status)} · ${esc(r.validationStatus.detail)}</p><p>${esc(r.limitations)}</p><p class="small">This is a descriptive finding. It does not establish causality or guarantee a business outcome.</p><p class="small muted">Saved result: ${esc(r.id)}</p>${actions(button('View evidence','evidence'))}`)}</ol></details>`
+  }
+  function dashboard(c,expanded=false) {
+    const r=c.run,f=finding(r,c.saved)
+    return `<section class="surface run-dashboard ${expanded?'expanded-dashboard-content':''}" id="${expanded?'expandedDashboard':'runDashboard'}"><header class="dashboard-header"><div><span class="eyebrow">SAVED ANALYSIS</span><h3>${esc(r.title)}</h3><p class="small muted">${esc(r.source)} · v${r.datasetVersionId}</p></div>${actions(expanded?'':button('Expand dashboard','maximize',false,'aria-haspopup="dialog"'),button('Trace insight','trace-run',false,`data-run-id="${esc(r.id)}"`))}</header>${c.saved.metrics(r)}<div class="dashboard-body"><section class="dashboard-visual" aria-label="Analysis visualization">${c.saved.chart(r)}</section><aside class="dashboard-takeaway"><span class="eyebrow">KEY OBSERVATION</span><h4>${esc(f.title)}</h4><p>${esc(f.copy)}</p><p class="small muted">${esc(r.savedOutput.aggregation)}${r.savedOutput.timeGrain?' · '+esc(r.savedOutput.timeGrain):''}</p>${button('Follow the evidence','trace-run',false,`data-run-id="${esc(r.id)}"`)}</aside></div><details class="dashboard-data" open><summary>Saved result table</summary>${c.saved.resultTable(r)}</details><details><summary>Method, validation, and limitations</summary><p>${esc(c.saved.explanation(r))}</p><p>${esc(r.validationStatus.status)} · ${esc(r.validationStatus.detail)}</p><p>${esc(r.limitations)}</p></details>${expanded?'':actions(button('View evidence','evidence'),button('Prepare deliverables','deliverables',true))}</section>`
+  }
+  function dashboardCard(c,r) {
+    const metrics=(r.savedOutput.metrics||[]).slice(0,2)
+    return `<article class="surface dashboard-preview"><header><span class="eyebrow">${esc(r.savedOutput.aggregation)}</span><h3>${esc(r.title)}</h3><p class="small muted">${esc(r.source)} · v${r.datasetVersionId}</p></header><dl class="dashboard-preview-metrics">${metrics.map(m=>`<div><dt>${esc(m.label)}</dt><dd>${esc(c.saved.format(m.value,m.unit))}</dd></div>`).join('')}</dl>${c.saved.chart(r)}${actions(button('Open dashboard','open-run',true,`data-run-id="${esc(r.id)}"`),button('Expand','expand-run',false,`data-run-id="${esc(r.id)}" aria-haspopup="dialog"`),button('Trace insight','trace-run',false,`data-run-id="${esc(r.id)}"`))}</article>`
+  }
   function results(c) {
     const r = c.run
     const list = panel('Completed analyses',c.currentRuns.length ? c.runLinks(c.currentRuns) : `<p>Your completed analyses will appear here.</p>${button('Open analysis bundle','analysis',true)}`) + (c.otherRuns.length ? `<details><summary>Earlier saved analyses</summary>${c.runLinks(c.otherRuns)}</details>` : '')
-    if (!r) return heading('RESULTS','Your investigation dashboard','Explore the results saved for this investigation.') + list + (c.selectedRun ? panel('This saved result is unavailable.',button('Back to analysis bundle','analysis')) : '')
+    if (!r) return heading('RESULTS','Your investigation dashboard','Explore the results saved for this investigation.') + (c.selectedRun ? panel('This saved result is unavailable.',button('Back to analysis bundle','analysis')) : c.currentRuns.length ? `<div class="dashboard-overview"><span>${c.currentRuns.length} completed analyses</span><span>${esc(c.dataset.name)} · v${c.version.id}</span></div><div class="dashboard-grid">${c.currentRuns.map(item=>dashboardCard(c,item)).join('')}</div>` : list) + (c.otherRuns.length?`<details><summary>Earlier saved analyses</summary>${c.runLinks(c.otherRuns)}</details>`:'')
     const earlier = r.datasetId === c.dataset.id && r.datasetVersionId < c.version.id
     return heading('RESULTS',r.title,`${r.source} · v${r.datasetVersionId}`) +
       (earlier ? `<p class="callout">Earlier dataset version · this result remains tied to v${r.datasetVersionId}.</p>` : r.datasetVersionId !== c.version.id || r.datasetId !== c.dataset.id ? `<p class="callout">This result uses a different dataset version.</p>` : '') +
-      `<section class="surface run-dashboard" id="runDashboard"><div class="section-heading"><h3>Your dashboard</h3>${actions(button('Back to analysis bundle','analysis'),button('Maximize dashboard','maximize'))}</div>${tag('Completed calculation','ready')}${c.saved.metrics(r)}${c.saved.chart(r)}${c.saved.resultTable(r)}<details><summary>Method, validation, and limitations</summary><p>${esc(c.saved.explanation(r))}</p><p>${esc(r.validationStatus.status)} · ${esc(r.validationStatus.detail)}</p><p>${esc(r.limitations)}</p></details>${actions(button('View evidence','evidence'),button('Prepare deliverables','deliverables',true))}</section>` + list
+      actions(button('Back to analysis bundle','analysis')) + dashboard(c) + `<details><summary>Other completed analyses</summary>${c.runLinks(c.currentRuns)}</details>` + (c.otherRuns.length?`<details><summary>Earlier saved analyses</summary>${c.runLinks(c.otherRuns)}</details>`:'')
   }
   function insight(c,recommendation = false) {
     const r = c.run
-    if (!r) return heading(recommendation ? 'RECOMMENDATIONS' : 'INSIGHTS','Start with a completed analysis.','Run your bundle to see findings linked to its results.') + actions(button('Open analysis bundle','analysis',true))
-    const o = r.savedOutput
-    let title,copy,next
-    if (o.valueField && o.rows.length) {
-      const ranked = [...o.rows].sort((a,b) => b[o.valueField] - a[o.valueField])
-      const top = ranked[0]
-      title = `${top[o.labelField]} has the highest ${o.aggregation} of ${o.valueField}.`
-      copy = `Its saved value is ${c.saved.format(top[o.valueField],o.valueUnit)} across ${top.Records} observations.`
-      next = `Review ${top[o.labelField]} first to understand its contribution. Check cost and business context before changing investment or targets.`
-    } else {
-      const field = o.rows.find(row => row.Count > 0)
-      title = field ? `${field.Field}: a clearer view of the range.` : 'No valid observations were available.'
-      copy = field ? `Saved minimum: ${c.saved.format(field.Minimum,o.units?.[field.Field])}. Saved maximum: ${c.saved.format(field.Maximum,o.units?.[field.Field])}.` : 'Provide additional valid values before drawing conclusions.'
-      next = 'Review the range and missing values before using this field for business targets.'
-    }
-    return heading(recommendation ? 'RECOMMENDATIONS' : 'INSIGHTS',recommendation ? 'A next step grounded in your results.' : 'What stands out?',`${r.title} · ${r.source} · v${r.datasetVersionId}`) + panel(recommendation ? 'Suggested next step' : title,`<p>${esc(recommendation ? next : copy)}</p>${recommendation ? `<p class="small">Based on: ${esc(title)}</p>` : ''}<details><summary>Why this appears</summary><p>${esc(o.valueField ? `Ranks the saved ${o.aggregation} values of ${o.valueField}; no causal conclusion is inferred.` : 'Uses the minimum and maximum recorded in this saved numeric profile.')}</p><p>${esc(r.limitations)}</p></details>${actions(button('Open supporting result','results'),button('View evidence','evidence'))}`)
+    if (!r) return heading(recommendation ? 'RECOMMENDATIONS' : 'INSIGHTS',c.selectedRun?'This saved result is unavailable.':c.currentRuns.length?'Explore the findings.':'Start with a completed analysis.','Each finding is linked to its calculation and source.') + (c.selectedRun?actions(button('Back to analysis bundle','analysis')):c.currentRuns.length?`<div class="insight-grid">${c.currentRuns.map(item=>{const f=finding(item,c.saved);return panel(item.title,`<h4>${esc(f.title)}</h4><p>${esc(f.copy)}</p>${button('Trace this insight','trace-run',true,`data-run-id="${esc(item.id)}"`)}`)}).join('')}</div>`:actions(button('Open analysis bundle','analysis',true)))
+    const {title,copy,next}=finding(r,c.saved)
+    return heading(recommendation ? 'RECOMMENDATIONS' : 'INSIGHTS',recommendation ? 'A next step grounded in your results.' : 'What stands out?',`${r.title} · ${r.source} · v${r.datasetVersionId}`) + panel(recommendation ? 'Suggested next step' : title,`<p>${esc(recommendation ? next : copy)}</p>${recommendation ? `<p class="small">Based on: ${esc(title)}</p>` : ''}${actions(button('Open supporting result','results'),button('View evidence','evidence'))}`) + trace(c)
   }
   function deliverables(c) {
     const r = c.run
@@ -111,5 +125,5 @@
     const r = c.run
     return `<div class="slide-deck"><section class="slide-preview"><span class="eyebrow">01 · PREPSTACK</span><h2>${esc(r.title)}</h2><p>${esc(r.source)} · v${r.datasetVersionId}</p>${tag('Demo presentation')}</section><section class="slide-preview"><span class="eyebrow">02 · RESULTS</span>${c.saved.metrics(r)}${c.saved.chart(r)}</section><section class="slide-preview"><span class="eyebrow">03 · EVIDENCE & NEXT STEPS</span><p>${esc(c.saved.explanation(r))}</p><p>${esc(r.limitations)}</p><p class="small">Source: ${esc(r.id)}</p></section></div>`
   }
-  window.PrepstackExperience = {bundle,overview,profile,quality,preparation,plan,results,insights:c=>insight(c),recommendations:c=>insight(c,true),deliverables,report,slides}
+  window.PrepstackExperience = {bundle,overview,profile,quality,preparation,plan,results,insights:c=>insight(c),recommendations:c=>insight(c,true),deliverables,report,slides,dashboard,finding,trace}
 })()
