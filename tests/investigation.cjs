@@ -6,12 +6,12 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
  const context={document:{querySelector:node,createElement:()=>node('new'),body:node('body'),addEventListener:(name,cb)=>(listeners[name]??=[]).push(cb)},localStorage:{getItem:()=>null,setItem(){if(storageFails)throw Error("Storage full")}},window:{addEventListener(){},dispatchEvent(){},scrollTo(){}},location:{hash:''},history:{replaceState(){}},CustomEvent:function(){},URLSearchParams,Intl,crypto:require('crypto').webcrypto,setTimeout:cb=>{cb();return 0},Blob,URL,console}
  const source=fs.readFileSync(require('path').join(__dirname,'../app.js'),'utf8').replace('  readRoute();render()','  globalThis.test={overview,preparation,quality,deliverables,versionPicker,review,decisions,reviewedFindings,setPendingFiles:v=>pendingFiles=v,results,evidence,readRoute,go,fixture,diagnostics,profile,parseDelimited,parseFile,keyStats,eligibility,execute,rows,dataset,version,inputs,validateRule,state:()=>state,events:globalThis.eventHandlers}')
  context.eventHandlers=listeners;vm.createContext(context);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../saved-analysis.js'),'utf8'),context);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../experience.js'),'utf8'),context);vm.runInContext(source,context);const t=context.test,f=t.fixture();t.state().datasets=[f];t.state().datasetId=f.id
- assert.equal(f.versions[0].rows.length,1000);assert.equal(Object.keys(f.versions[0].rows[0]).length,8)
- const q=t.diagnostics(f.versions[0].rows);assert.equal(q.regions,12);assert.equal(q.whitespace.length,8);assert.equal(q.duplicateIds,0);assert.equal(q.missing,12)
- for(const id of ['category','date','numeric'])assert(t.eligibility(id).ok);assert(!t.eligibility('retention').ok)
+ assert.equal(f.versions[0].rows.length,1002);assert.equal(Object.keys(f.versions[0].rows[0]).length,8)
+ const q=t.diagnostics(f.versions[0].rows);assert.equal(q.regions,12);assert.equal(q.whitespace.length,8);assert.equal(q.duplicateIds,2);assert.equal(q.missing,12)
+ for(const id of ['category','numeric'])assert(t.eligibility(id).ok);assert(!t.eligibility('date').ok);assert(!t.eligibility('retention').ok)
  assert(t.results().includes('Your completed analyses will appear here.'));assert(!t.results().includes('Total Revenue'))
  const initialRunCount=t.state().saved.length;await t.execute('category');assert.equal(t.state().saved.length,initialRunCount);assert(nodes.get('#investigationDialog').innerHTML.includes('Quality review not completed'));await t.events.click[0]({target:{closest:()=>({dataset:{action:'acknowledge-run'}})}});assert.equal(t.state().saved.length,initialRunCount+1);assert.equal(t.state().saved[0].parameters.qualityReview,'skipped with acknowledgement');assert(t.preparation().includes('Review before you prepare.'));assert(t.results().includes('Prepare deliverables'))
- const before=JSON.stringify(t.rows());t.version().qualityReview={decisions:{trim:'approved',missing:'excluded'},completed:true,analysisAcknowledgement:null}
+ const before=JSON.stringify(t.rows());t.version().qualityReview={decisions:{trim:'approved',missing:'excluded',spelling:'approved',dates:'approved',duplicates:'approved'},completed:true,analysisAcknowledgement:null}
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'apply'}})}})
  assert.equal(t.version().id,2);assert.equal(t.rows().length,1000);assert.equal(t.diagnostics().whitespace.length,0);assert.equal(t.diagnostics().regions,12);assert.equal(JSON.stringify(t.dataset().versions[0].rows),before)
  await t.execute('category');const r=t.state().saved[0];assert.equal(r.version,2);assert.equal(r.output.length,5);assert.equal(r.output.reduce((s,r)=>s+r.Revenue,0),t.rows().reduce((s,r)=>s+Number(r.Revenue),0))
@@ -43,7 +43,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
  const customSource=JSON.stringify(t.rows());
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'decision',finding:'trim',choice:'approved'}})}});
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'decision',finding:'missing',choice:'acknowledged'}})}});
- assert(t.reviewedFindings());assert(t.quality().includes('Acknowledged · unresolved'));
+ assert(t.reviewedFindings());assert(t.quality().includes('Retain blanks'));await t.events.click[0]({target:{closest:()=>({dataset:{action:'approve-preparation'}})}});
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'apply'}})}});
  assert.equal(t.version().id,2);assert.equal(t.rows()[0].Team,'Support');assert.equal(t.rows()[0].Territory,'');assert.equal(JSON.stringify(custom.versions[0].rows),customSource);
  assert.equal(t.diagnostics().missing,1);assert.equal(t.diagnostics().whitespace.length,0);

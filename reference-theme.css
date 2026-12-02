@@ -1912,3 +1912,7 @@ textarea {
  #investigationDialog.dashboard-expanded {width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:16px}
  #investigationDialog.dashboard-expanded>.section-heading {top:-16px}
 }
+
+/* Explicit cleaning choices share the monochrome control hierarchy. */
+.review-item .action-group {margin-top:10px;flex-wrap:wrap}
+.review-item button[aria-pressed="true"] {background:var(--text);color:var(--surface);border-color:var(--text);box-shadow:inset 0 0 0 1px currentColor}

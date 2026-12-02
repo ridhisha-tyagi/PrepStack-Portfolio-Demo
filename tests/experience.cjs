@@ -13,9 +13,9 @@ function boot(){
 ;(async()=>{
  const b=boot(),{t,ctx,node,click}=b
  assert.equal(t.state().datasets.length,0);assert(node('#content').innerHTML.includes('Inject demo data'));assert(!node('#content').innerHTML.includes('vnull'))
- await click('demo-preview');assert(node('#investigationDialog').innerHTML.includes('1,000 records'));assert.equal(t.state().datasets.length,0)
+ await click('demo-preview');assert(node('#investigationDialog').innerHTML.includes('1,002 records'));assert.equal(t.state().datasets.length,0)
  ctx.window.prepstackApp.applyOnboarding({mode:'Business',goals:['compare'],specificQuestion:'Compare revenue.'})
- await Promise.all([click('inject-demo'),click('inject-demo')]);assert.equal(t.state().datasets.length,1);assert.equal(t.rows().length,1000)
+ await Promise.all([click('inject-demo'),click('inject-demo')]);assert.equal(t.state().datasets.length,1);assert.equal(t.rows().length,1002)
  const source=JSON.stringify(t.rows());await click('approve-preparation');assert(t.version().qualityReview.completed);assert.equal(t.version().id,1)
  await click('apply');assert.equal(t.version().id,2);assert.equal(t.rows()[0].Category,'Stationery');assert.equal(t.rows().filter(row=>!row.Region).length,12);assert.equal(JSON.stringify(t.dataset().versions[0].rows),source)
  t.go('analysis');assert(node('#content').innerHTML.includes('Business comparison'));await click('run-bundle');assert.equal(t.state().saved.length,0)
@@ -29,6 +29,26 @@ function boot(){
  t.dataset().selected=1;t.go('results');assert(node('#content').innerHTML.includes('Earlier saved analyses'));assert.equal(JSON.stringify(r.savedOutput),output)
  const failed=boot();failed.setFailure(true);await failed.click('inject-demo');assert.equal(failed.t.state().datasets.length,0);assert(failed.node('#content').innerHTML.includes('Local saving failed'))
  const E=ctx.window.PrepstackExperience;const tied={...r,savedOutput:{...r.savedOutput,rows:[{Label:'A',Records:1,Revenue:10},{Label:'B',Records:1,Revenue:10}]}};assert(E.finding(tied,ctx.window.PrepstackSaved).title.includes('A, B share'));const legacy={...r,parameters:{aggregation:'sum'}};const legacyTrace=E.trace({...t.experienceContext(),run:legacy});assert(legacyTrace.includes('not recorded'));assert(!legacyTrace.includes('Current customer question'));
+ // Alternative review choices must change only the prepared copy.
+ const alt=boot();await alt.click('inject-demo');const raw=JSON.stringify(alt.t.rows());
+ await alt.click('cleaning-choice',{finding:'spelling',choice:'denied'});
+ await alt.click('cleaning-choice',{finding:'duplicates',choice:'denied'});
+ await alt.click('cleaning-choice',{finding:'missing',choice:'unknown'});
+ await alt.click('approve-preparation');assert.equal(alt.t.version().qualityReview.decisions.spelling,'denied');
+ await Promise.all([alt.click('apply'),alt.click('apply')]);assert.equal(alt.t.dataset().versions.length,2);
+ assert.equal(alt.t.rows().length,1002);assert.equal(alt.t.rows().filter(row=>row.Region==='Unknown').length,12);
+ assert.equal(alt.t.rows().filter(row=>row.Category==='Stationary').length,3);
+ assert(alt.t.rows().every(row=>/^\d{4}-\d{2}-\d{2}$/.test(row['Order date'])));
+ assert.equal(JSON.stringify(alt.t.dataset().versions[0].rows),raw);
+ assert(!alt.t.version().operations.some(o=>o.kind==='spelling'||o.kind==='duplicates'));
+ assert.equal(alt.t.version().operations.find(o=>o.kind==='missing').count,12);
+ // A failed save must not leave an unsaved prepared version selected.
+ const retry=boot();await retry.click('inject-demo');await retry.click('approve-preparation');retry.setFailure(true);
+ await retry.click('apply');assert.equal(retry.t.version().id,1);assert.equal(retry.t.dataset().versions.length,1);
+ retry.setFailure(false);await retry.click('apply');assert.equal(retry.t.version().id,2);assert.equal(retry.t.rows().length,1000);
+ assert.equal(retry.t.version().operations.find(o=>o.kind==='dates').count,3);
+ assert.equal(retry.t.version().operations.find(o=>o.kind==='spelling').count,3);
+ assert.equal(retry.t.version().operations.find(o=>o.kind==='duplicates').count,2);
  const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert(index.includes('<button hidden class="scout-launcher"'));assert(index.indexOf('experience.js')<index.indexOf('src="app.js"'))
  console.log('PASS: empty demo entry, preview/inject, duplicate-click guards, approval, immutable preparation, matching, bundles, blockers, saved insights, report/slides, export simulation, save failure and deferred Scout.')
 })().catch(error=>{console.error(error);process.exitCode=1})
