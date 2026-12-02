@@ -32,7 +32,7 @@ The four stages contain ten views:
 3. **Analysis:** Analysis Plan, Results, Evidence, Insights, and Recommendations.
 4. **Deliverables:** saved dashboards, report previews, JSON downloads, and presentation previews.
 
-The default **Retail orders** fixture has 1,000 rows and eight fields: Order ID, Order date, Product, Category, Region, Units, Revenue, and Status. Revenue is displayed in INR. Original v1 has eight Category cells with outer whitespace, 12 blank Region cells, and no duplicate Order IDs.
+New workspaces start with an empty demo entry. **Inject demo data** loads the **Retail orders** fixture, which has 1,000 rows and eight fields: Order ID, Order date, Product, Category, Region, Units, Revenue, and Status. Revenue is displayed in INR. Original v1 has eight Category cells with outer whitespace, 12 blank Region cells, and no duplicate Order IDs.
 
 Approve trimming in Data Quality and execute it in Preparation to create v2. Original v1 is retained, eight cells are trimmed, and 12 blanks remain unresolved. Approval and execution are separate. Review decisions belong to exact dataset versions; replacement sources start a new review. Running without a completed quality review requires explicit acknowledgement.
 
@@ -40,7 +40,7 @@ Local ingestion supports CSV, TSV, JSON arrays, and JSON Lines. Excel workbooks 
 
 Quality checks inspect blank cells and surrounding whitespace across observed fields. Identifier uniqueness uses explicitly declared Identifier fields. Optional contracts and relationships remain available under Advanced preparation tools. These checks are not an exhaustive quality assessment.
 
-Category comparison, monthly date comparison, and numeric profile use eligible selected fields. Customer retention remains blocked in this fixture because customer identity is absent. The Agent explains context and can maintain a session-only draft of known methods; it uses deterministic local responses, has no LLM, and never executes analysis automatically. Messages are not evidence.
+Category comparison, monthly date comparison, and numeric profile use eligible selected fields. Customer retention remains blocked in this fixture because customer identity is absent. The selected onboarding goals determine a demo analysis bundle. The field matcher shows the variables needed by eligible methods, requires explicit confirmation, and invalidates confirmation when fields change. Blocked methods explain the additional data needed. Scout and the Agent entry are hidden while the core frontend experience is being developed.
 
 ## Saved outputs and deliverables
 
@@ -48,13 +48,14 @@ Saved runs retain their workspace/investigation/dataset/version identity, execut
 
 `saved-analysis.js` owns normalization and analysis-family renderers. Legacy saved runs migrate conservatively; unavailable validation or summary statistics are not invented. Signed values, zero, and missing values stay distinguishable. Search/sort tables provide the values used by charts.
 
-JSON downloads are real. PDF and PPTX are unavailable; their previews are identified honestly. Presentation previews use one Black & white treatment and an appropriate saved-result chart or table. Suitable category runs offer horizontal bars or columns. Titles, subtitles, and introductions remain configurable.
+JSON downloads are real. PDF and PPTX are unavailable; their previews are identified honestly. Deliverables provides an interactive dashboard, a report preview with a real HTML download, and slide previews. PowerPoint file export is simulated and explicitly identified at the export action. Presentation previews use one Black & white treatment and an appropriate saved-result chart or table. Suitable category runs offer horizontal bars or columns. Titles, subtitles, and introductions remain configurable.
 
 Settings provides profile/preferences, workspace actions, local privacy choices and deletion, upload access, and honest unavailable states for SQL, sharing, notifications, billing, and production security. Dataset deletion removes dependent local demo records, with confirmation and rollback if saving fails. Deleting the last dataset leaves an empty workspace.
 
 ## Frontend structure and appearance
 
-- `app.js`: investigation state, ingestion, decisions, execution, routes, and screen rendering.
+- `app.js`: investigation state, ingestion, decisions, execution, routes, and demo action orchestration.
+- `experience.js`: guided sample entry, field matching, bundle screens, saved-result insights/recommendations, and report/slide previews.
 - `saved-analysis.js`: saved-output model, tables, and chart renderers.
 - `shell.js`: workspace navigation, stage context, profile controls, and Agent panel/drawer.
 - `agent.js`: deterministic context-grounded explanations and plan drafts.
@@ -64,7 +65,7 @@ Settings provides profile/preferences, workspace actions, local privacy choices 
 - `styles.css`: shared components and responsive behavior.
 - `reference-theme.css`: centralized monochrome tokens and workspace/shell layout rules.
 
-The current appearance is monochrome in both Light and Dark modes. Status words/icons, borders, focus outlines, and selected states convey distinctions without color. There is no stage-specific color or glass treatment. Body text is 14px, captions have a 12px minimum, and tables are 14px. Controls generally use a 36px desktop minimum and 44px mobile minimum. Scout keeps its larger launcher dimensions.
+The current appearance is monochrome in both Light and Dark modes. Status words/icons, borders, focus outlines, and selected states convey distinctions without color. There is no stage-specific color or glass treatment. Body text is 14px, captions have a 12px minimum, and tables are 14px. Controls generally use a 36px desktop minimum and 44px mobile minimum. Scout is deferred and hidden. The workflow dock uses the reclaimed footer space.
 
 ## Verification
 
@@ -80,8 +81,15 @@ node tests/saved-analysis.cjs
 node tests/agent.cjs
 node tests/settings.cjs
 node tests/journey.cjs
+node tests/experience.cjs
 ```
 
 These are non-browser checks for fixture consistency, parsing/limits, immutable versions, decisions, saved outputs, unavailable/missing states, local persistence failures, Agent boundaries, dialogs/settings, and direct welcome-to-onboarding entry. The small CSVs in `tests/fixtures` are manual upload samples; automated tests currently construct their own records.
 
 Visual fit and perceived readability require a separate browser/live review. Code checks do not establish visual verification.
+
+## Guided portfolio simulation
+
+The primary journey is Welcome → Onboarding → Inject demo data → Preview/profile → Approve preparation → Apply preparation → Confirm field matches → Run ready analyses → Dashboard/report/slides. Existing local work remains available; sample injection does not reset saved investigations. A compact demo label identifies the experience without filling the primary screens with implementation details. Results are still calculated from the selected records, and observations/recommendations reference the selected saved output. Recommendation language suggests a review rather than claiming a causal or guaranteed business outcome.
+
+`tests/experience.cjs` covers the guided lifecycle, goal-based bundles, matching invalidation, blocked methods, concurrent-click protection, immutable source data, report/slide previews, export disclosure, and local-saving failure.
