@@ -1921,3 +1921,5 @@ textarea {
 @media(max-width:650px){.customer-frequency{grid-template-columns:1fr}.customer-frequency strong{font-size:14px}}
 
 .report-analysis{margin-top:32px;padding-top:24px;border-top:1px solid var(--border)}.report-analysis>p{overflow-wrap:anywhere}.report-analysis h4{margin-top:24px}.report-analysis .table-scroll{max-width:100%}
+
+.journey-dock .stage-readiness{display:block;font-size:11px;font-weight:400;line-height:1.3;margin-top:3px;color:inherit;opacity:.85}
