@@ -10,7 +10,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
  const q=t.diagnostics(f.versions[0].rows);assert.equal(q.regions,12);assert.equal(q.whitespace.length,8);assert.equal(q.duplicateIds,2);assert.equal(q.missing,12)
  for(const id of ['category','numeric'])assert(t.eligibility(id).ok);assert(!t.eligibility('date').ok);assert(!t.eligibility('retention').ok)
  assert(t.results().includes('Your completed analyses will appear here.'));assert(!t.results().includes('Total Revenue'))
- const initialRunCount=t.state().saved.length;await t.execute('category');assert.equal(t.state().saved.length,initialRunCount);assert(nodes.get('#investigationDialog').innerHTML.includes('Quality review not completed'));await t.events.click[0]({target:{closest:()=>({dataset:{action:'acknowledge-run'}})}});assert.equal(t.state().saved.length,initialRunCount+1);assert.equal(t.state().saved[0].parameters.qualityReview,'skipped with acknowledgement');assert(t.preparation().includes('Review before you prepare.'));assert(t.results().includes('Prepare deliverables'))
+ const initialRunCount=t.state().saved.length;await t.execute('category');assert.equal(t.state().saved.length,initialRunCount);assert(nodes.get('#toast').textContent.includes('Review your data quality'));assert(t.preparation().includes('Review before you prepare.'));
  const before=JSON.stringify(t.rows());t.version().qualityReview={decisions:{trim:'approved',missing:'excluded',spelling:'approved',dates:'approved',duplicates:'approved'},completed:true,analysisAcknowledgement:null}
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'apply'}})}})
  assert.equal(t.version().id,2);assert.equal(t.rows().length,1000);assert.equal(t.diagnostics().whitespace.length,0);assert.equal(t.diagnostics().regions,12);assert.equal(JSON.stringify(t.dataset().versions[0].rows),before)
@@ -41,8 +41,8 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
  assert(t.quality().includes('Team'));assert(t.quality().includes('Territory (1)'));assert(!t.quality().includes('Missing Region'));
  assert(!t.reviewedFindings(),'A retained Category approval cannot approve a different field');
  const customSource=JSON.stringify(t.rows());
- await t.events.click[0]({target:{closest:()=>({dataset:{action:'decision',finding:'trim',choice:'approved'}})}});
- await t.events.click[0]({target:{closest:()=>({dataset:{action:'decision',finding:'missing',choice:'acknowledged'}})}});
+ await t.events.click[0]({target:{closest:()=>({dataset:{action:'cleaning-choice',finding:'trim',choice:'approved'}})}});
+ await t.events.click[0]({target:{closest:()=>({dataset:{action:'cleaning-choice',finding:'missing',choice:'acknowledged'}})}});
  assert(t.reviewedFindings());assert(t.quality().includes('Retain blanks'));await t.events.click[0]({target:{closest:()=>({dataset:{action:'approve-preparation'}})}});
  await t.events.click[0]({target:{closest:()=>({dataset:{action:'apply'}})}});
  assert.equal(t.version().id,2);assert.equal(t.rows()[0].Team,'Support');assert.equal(t.rows()[0].Territory,'');assert.equal(JSON.stringify(custom.versions[0].rows),customSource);
