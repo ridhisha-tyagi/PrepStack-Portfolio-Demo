@@ -36,7 +36,7 @@
   $('#openAccount').addEventListener('click',()=>{$('#preferredName').value=prefs.name;openDialog('accountDialog')})
   document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return
     if(b.dataset.close)$('#'+b.dataset.close).close()
-    if(b.hasAttribute('data-shell-view')){app.go(b.dataset.shellView,b.dataset.shellView==='results'?{runId:null}:{});if($('#navigationDrawer').open)$('#navigationDrawer').close()}
+    if(b.hasAttribute('data-shell-view')){app.go(b.dataset.shellView,b.dataset.shellView==='results'?{runId:null,scope:'investigation'}:{});if($('#navigationDrawer').open)$('#navigationDrawer').close()}
     if(b.hasAttribute('data-stage'))app.go(stages[Number(b.dataset.stage)].views[0][0])
     if(b.hasAttribute('data-upload')){if($('#navigationDrawer').open)$('#navigationDrawer').close();app.openUpload()}
     if(b.hasAttribute('data-collapse')){prefs.collapsed=!prefs.collapsed;savePrefs();refresh();$('#desktopSidebar [data-collapse]').focus()}
