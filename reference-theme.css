@@ -1916,3 +1916,8 @@ textarea {
 /* Explicit cleaning choices share the monochrome control hierarchy. */
 .review-item .action-group {margin-top:10px;flex-wrap:wrap}
 .review-item button[aria-pressed="true"] {background:var(--text);color:var(--surface);border-color:var(--text);box-shadow:inset 0 0 0 1px currentColor}
+
+.customer-frequency {display:grid;grid-template-columns:minmax(140px,1fr) minmax(90px,2fr) auto;align-items:center;gap:12px;margin:18px 0}.customer-frequency meter {width:100%;accent-color:var(--text)}
+@media(max-width:650px){.customer-frequency{grid-template-columns:1fr}.customer-frequency strong{font-size:14px}}
+
+.report-analysis{margin-top:32px;padding-top:24px;border-top:1px solid var(--border)}.report-analysis>p{overflow-wrap:anywhere}.report-analysis h4{margin-top:24px}.report-analysis .table-scroll{max-width:100%}
