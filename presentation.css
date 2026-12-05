@@ -505,3 +505,15 @@
 @media print {
   .output-coverage { background: white; color: black; break-inside: avoid; }
 }
+/* Direct appearance switch; Settings retains Light / Dark / System choices. */
+#toggleTheme .theme-sun { display: none; }
+#toggleTheme .theme-moon { display: block; }
+:root[data-theme=dark] #toggleTheme .theme-sun { display: block; }
+:root[data-theme=dark] #toggleTheme .theme-moon { display: none; }
+@media (max-width: 650px) {
+  :root .topbar { grid-template-columns: 44px minmax(30px,1fr) 44px 44px 96px; }
+  .topbar .mode-label select { max-width: 96px; }
+}
+@media (max-width: 380px) {
+  .topbar .brand > span { display: none; }
+}
