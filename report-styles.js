@@ -35,12 +35,13 @@
 .report-document .saved-chart{margin:28px 0}.report-document figcaption{font-size:12px;line-height:1.5;color:var(--muted,#555);margin-bottom:16px}
 .report-document svg{display:block;width:100%;min-width:520px;height:auto;fill:none;stroke:none}
 .report-document svg text{fill:var(--muted,#555);font:12px 'Noto Sans',Arial,sans-serif;stroke:none}
-.report-document .chart-bar{fill:var(--text,#171717);opacity:.58}.report-document .chart-highlight{opacity:1}
+.report-document .chart-bar{fill:var(--chart-plum,#8a48ce);opacity:.8}.report-document .chart-highlight{fill:var(--chart-teal,#168eab);opacity:1}
 .report-document .chart-grid{stroke:var(--border,#ddd);stroke-dasharray:3 5}.report-document .chart-zero{stroke:var(--muted,#555)}
-.report-document .chart-series{stroke:var(--text,#171717);stroke-width:2.5;fill:none}.report-document .chart-point{fill:var(--surface,#fff);stroke:var(--text,#171717);stroke-width:2}
-.report-document .range-box{fill:var(--surface-soft,#f3f3f3);stroke:var(--text,#171717)}
+.report-document .chart-series{stroke:var(--chart-teal,#168eab);stroke-width:2.5;fill:none}.report-document .chart-point{fill:var(--surface,#fff);stroke:var(--chart-teal,#168eab);stroke-width:2}
+.report-document .chart-series.amber{stroke:var(--chart-amber,#cc3fb4)}
+.report-document .range-box{fill:var(--accent-soft,#eee6ff);stroke:var(--chart-plum,#8a48ce)}
 .report-document .customer-frequency{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;padding-block:16px;border-bottom:1px solid var(--border,#ddd)}
-.report-document meter{width:100%;filter:grayscale(1)}
+.report-document meter{width:100%;accent-color:var(--chart-teal,#168eab)}
 .report-document details{font-size:13px;padding:16px;background:var(--surface-soft,#f3f3f3);border-radius:8px}
 .report-document summary{cursor:pointer}
 @media(max-width:650px){.report-document{padding:22px}.report-document nav ol,.report-document .customer-frequency{grid-template-columns:1fr}.report-document .saved-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.report-document .metric{padding:14px}}
