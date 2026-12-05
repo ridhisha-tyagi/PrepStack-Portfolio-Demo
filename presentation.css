@@ -1,4 +1,6 @@
-/* Presentation layer: monochrome, shared by light and dark themes. */
+/* Presentation layer: monochrome, shared by light and dark themes.
+   All visual emphasis derives from semantic tokens so a future palette can
+   change independently of layout and component hierarchy. */
 :root {
   --presentation-line: color-mix(in srgb, var(--text) 14%, var(--surface));
   --presentation-wash: color-mix(in srgb, var(--text) 3%, var(--surface));
@@ -145,3 +147,142 @@
 
 /* The guided investigation frames the workflow without replacing its controls. */
 .simulation-guide{padding:22px;margin-bottom:24px;border:1px solid var(--border);border-left:3px solid var(--text);border-radius:12px;background:var(--surface)}.simulation-guide-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}.simulation-guide-heading .button{font-size:12px;min-height:32px}.simulation-guide h3{font-size:20px;letter-spacing:-.025em;margin:20px 0 10px}.simulation-guide p,.simulation-brief p{line-height:1.7;max-width:78ch}.simulation-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 0;margin:16px 0 0;border-block:1px solid var(--border)}.simulation-steps li{font-size:12px;line-height:1.5;color:var(--muted)}.simulation-steps li span{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:4px}.simulation-steps [aria-current=step]{color:var(--text);font-weight:600}.simulation-brief blockquote{padding:16px 20px;margin:24px 0;border-left:3px solid var(--text);background:var(--surface-soft)}.simulation-brief ol{padding-left:20px;line-height:2}.simulation-summary{border-top:3px solid var(--text)}#walkthroughProcessing{padding:20px;border:1px solid var(--border);border-radius:8px;font-size:18px}@media(max-width:650px){.simulation-guide{padding:16px}.simulation-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.simulation-guide-heading{align-items:start}}
+
+/* Shared rhythm: one page title, quiet section titles, and consistent controls. */
+:root {
+  --presentation-space: clamp(18px, 2vw, 28px);
+  --presentation-radius: 14px;
+  --presentation-shadow: 0 6px 24px rgb(0 0 0 / .035);
+}
+.workspace-frame #content { min-width: 0; }
+.workspace-frame .screen-heading.section-heading { margin: 8px 0 28px; gap: 20px; }
+.workspace-frame .screen-heading h2 { font-size: clamp(23px, 2.3vw, 30px); line-height: 1.2; letter-spacing: -.035em; margin: 9px 0 12px; }
+.workspace-frame .screen-heading p { max-width: 68ch; margin: 0; line-height: 1.65; }
+.workspace-frame .eyebrow { font-size: 10px; line-height: 1.5; letter-spacing: .11em; }
+.workspace-frame .surface { padding: var(--presentation-space); border-radius: var(--presentation-radius); border-color: var(--presentation-line); box-shadow: var(--presentation-shadow); margin-block: 20px; }
+.workspace-frame .surface > h3 { font-size: 17px; line-height: 1.4; letter-spacing: -.02em; border: 0; padding: 0; margin: 0 0 18px; }
+.workspace-frame .surface p { line-height: 1.65; }
+.workspace-frame .action-group { gap: 8px; align-items: center; flex-wrap: wrap; }
+.workspace-frame .button { min-height: 38px; padding: 9px 14px; border-radius: 8px; font-size: 12px; line-height: 1.4; font-weight: 600; box-shadow: none; }
+.workspace-frame .button.primary { box-shadow: 0 2px 5px rgb(0 0 0 / .08); }
+.workspace-frame .button:disabled { box-shadow: none; }
+.workspace-frame :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 8px; font: inherit; max-width: 100%; }
+.workspace-frame textarea { line-height: 1.65; }
+.workspace-frame :is(button, input, select, textarea, summary, a):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.workspace-frame .tag { font-size: 10px; padding: 5px 8px; line-height: 1.4; white-space: normal; }
+.workspace-frame #content > details { padding: 15px 18px; margin-block: 16px; border: 1px solid var(--presentation-line); border-radius: 10px; background: var(--surface); }
+.workspace-frame details > summary { cursor: pointer; line-height: 1.5; font-size: 12px; font-weight: 600; }
+.workspace-frame details[open] > summary { margin-bottom: 16px; }
+.workspace-frame :is(th, td) { padding: 12px 14px; font-size: 12px; line-height: 1.5; }
+.workspace-frame th { font-size: 11px; font-weight: 600; }
+.workspace-frame tbody tr:hover { background: var(--presentation-wash); }
+
+/* A focused opening and a compact guide, leaving the workspace in charge. */
+.workspace-frame .demo-entry { padding: clamp(24px, 3vw, 40px); gap: 32px; align-items: center; }
+.workspace-frame .demo-entry h3 { font-size: clamp(23px, 2.5vw, 32px); line-height: 1.2; letter-spacing: -.04em; margin-block: 12px; }
+.demo-entry p { max-width: 58ch; }
+.demo-entry .action-group { margin-top: 24px; }
+.demo-itinerary { counter-reset: itinerary; gap: 0; margin: 0; padding: 0; list-style: none; }
+.demo-itinerary li { counter-increment: itinerary; display: flex; gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--presentation-line); font-size: 12px; }
+.demo-itinerary li::before { content: '0' counter(itinerary); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.demo-itinerary li:last-child { border-bottom: 0; }
+.simulation-guide { position: relative; padding: 18px 20px; margin-bottom: 26px; background: var(--presentation-wash); border-color: var(--presentation-line); border-left-width: 2px; }
+.simulation-guide-heading { gap: 8px 20px; }
+.simulation-guide h3 { font-size: 16px; margin: 12px 0 6px; }
+.simulation-guide p { font-size: 12px; line-height: 1.6; margin: 8px 0; }
+.simulation-guide > .button { margin-top: 6px; min-height: 36px; }
+.simulation-progress { margin-top: 8px; }
+.simulation-progress > summary { font-size: 11px; color: var(--muted); cursor: pointer; width: fit-content; }
+.simulation-steps { margin-top: 12px; padding-block: 12px; }
+.simulation-brief h3 { font-size: 26px; letter-spacing: -.035em; line-height: 1.25; }
+.simulation-brief blockquote { border-radius: 0 10px 10px 0; }
+.experience-metrics { gap: 0; margin-block: 8px 24px; }
+.experience-metrics > div { padding: 8px 20px; border-inline-end: 1px solid var(--presentation-line); }
+.experience-metrics > div:first-child { padding-inline-start: 0; }
+.experience-metrics > div:last-child { border-inline-end: 0; }
+.experience-metrics strong { font-size: clamp(24px, 2.5vw, 34px); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.experience-metrics span { font-size: 11px; margin-top: 8px; }
+
+/* Preparation and analysis use deliberate rows rather than nested boxes. */
+.review-item { padding-block: 20px; gap: 20px; }
+.review-item:first-child { padding-top: 0; }
+.review-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.review-item h4 { font-size: 14px; letter-spacing: -.015em; }
+.review-item p { font-size: 12px; max-width: 72ch; }
+.review-item > .tag { max-width: 170px; }
+.review-item .action-group { margin-top: 14px; }
+.method-list { display: grid; gap: 16px; margin-block: 24px; }
+.workspace-frame .method-card { padding: 22px; border-radius: 12px; border-color: var(--presentation-line); box-shadow: none; gap: 20px; }
+.method-card h3 { font-size: 17px; letter-spacing: -.02em; margin: 0 0 10px; }
+.method-card p { max-width: 72ch; line-height: 1.65; font-size: 12px; }
+.method-card details { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--presentation-line); }
+.method-status { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.analysis-inputs { gap: 14px; }
+.analysis-inputs label { font-size: 11px; line-height: 1.5; }
+
+/* Findings lead; the full chain is available on demand. */
+.insight-grid { gap: 20px; align-items: start; }
+.insight-grid .surface { margin: 0; }
+.insight-trace { border-color: var(--presentation-line); box-shadow: none; }
+.trace-chain > li { gap: 18px; padding-bottom: 32px; }
+.trace-chain > li:last-child { padding-bottom: 0; }
+.trace-chain p { max-width: 76ch; font-size: 12px; }
+.trace-chain h4 { font-size: 14px; }
+.trace-chain blockquote { padding: 20px; border-radius: 0 10px 10px 0; }
+.trace-methods li { background: var(--presentation-wash); border: 0; padding: 16px; }
+
+/* Finished outputs receive a quieter frame and stronger content hierarchy. */
+.workspace-frame .dashboard-preview { border-radius: 14px; }
+.dashboard-preview > header { min-width: 0; }
+.dashboard-preview > .action-group { margin-top: auto; }
+.dashboard-visual { min-width: 0; }
+.dashboard-takeaway { padding: 22px; border-radius: 12px; background: var(--presentation-wash); border: 0; }
+.dashboard-takeaway h4 { font-size: 18px; line-height: 1.4; letter-spacing: -.025em; }
+.dashboard-takeaway p { font-size: 12px; line-height: 1.7; }
+.saved-chart svg { max-width: 100%; }
+.output-scope { padding: 18px 20px; border: 1px solid var(--presentation-line); border-radius: 12px; background: var(--surface); gap: 10px; }
+.output-scope p { margin: 0; }
+.deliverable-artifact { border-color: var(--presentation-line); border-radius: 16px; box-shadow: var(--presentation-shadow); }
+.artifact-tabs { gap: 8px; padding: 12px 20px; }
+.artifact-tabs [role=tab] { min-height: 40px; }
+#deliverableArtifactBody { padding: clamp(18px, 2.5vw, 32px); }
+.investigation-analysis { border-color: var(--presentation-line); padding: 20px; }
+.investigation-analysis > summary { font-size: 14px; letter-spacing: -.015em; }
+.investigation-analysis .run-dashboard { margin-bottom: 0; }
+.slide-toolbar { flex-wrap: wrap; gap: 12px; }
+
+/* Onboarding follows the same type and spacing rhythm. */
+.journey-card { border-radius: 20px; border-color: var(--presentation-line); box-shadow: var(--presentation-shadow); }
+.journey-card h1 { font-size: clamp(26px, 3vw, 38px); line-height: 1.2; letter-spacing: -.04em; }
+.journey-card > p { line-height: 1.75; max-width: 62ch; }
+.journey-card .welcome-tagline { font-size: 20px; letter-spacing: -.025em; }
+.journey-card .choice-card { border-radius: 12px; padding: 20px; gap: 10px; text-align: start; box-shadow: none; }
+.journey-card .choice-card strong { font-size: 15px; line-height: 1.45; }
+.journey-card .choice-card small { line-height: 1.6; }
+.journey-card .choice-card.selected { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.onboarding-progress { gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+.journey-actions { gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+
+@media (max-width: 850px) {
+  .workspace-frame .method-card { display: flex; flex-direction: column; }
+  .method-status { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .workspace-frame .demo-entry { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 650px) {
+  .workspace-frame .screen-heading.section-heading { margin-bottom: 22px; }
+  .workspace-frame .surface { padding: 18px; }
+  .workspace-frame .button { min-height: 42px; }
+  .experience-metrics > div { padding: 12px; }
+  .experience-metrics > div:nth-child(odd) { padding-inline-start: 0; }
+  .experience-metrics > div:nth-child(even) { border-inline-end: 0; }
+  .review-item { gap: 12px; }
+  .simulation-guide { padding: 16px; }
+  .trace-chain > li { gap: 10px; }
+  .artifact-tabs { padding: 10px; gap: 4px; }
+  .artifact-tabs [role=tab] { padding-inline: 8px; }
+  .investigation-analysis { padding: 14px; }
+  .journey-card .choice-card { padding: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-frame .button, .journey-card .choice-card { transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+}
