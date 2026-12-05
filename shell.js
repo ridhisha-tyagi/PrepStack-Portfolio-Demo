@@ -30,7 +30,7 @@
   function closeAgent(){agentOpen=false;$('#agentPanel').hidden=true;$('.workspace').classList.remove('agent-open');if($('#agentDrawer').open)$('#agentDrawer').close();$('#openAgent').setAttribute('aria-expanded','false');$('#openAgent').focus()}
   $('#openNavigation').addEventListener('click',()=>$('#navigationDrawer').showModal())
   $('#openAgent').setAttribute('aria-label','Ask Scout, your PREPSTACK guide')
-  $('#openAgent').addEventListener('click',()=>{showAgent();(tablet.matches?$('#agentDrawer'):$('#agentPanel')).querySelector('textarea').focus()})
+  $('#openAgent').addEventListener('click',()=>{if(agentOpen){closeAgent();return}showAgent();(tablet.matches?$('#agentDrawer'):$('#agentPanel')).querySelector('textarea').focus()})
   $('#agentDrawer').addEventListener('cancel',event=>{event.preventDefault();closeAgent()})
   $('#openHelp').addEventListener('click',()=>window.prepstackSettings.openHelp())
   $('#openAccount').addEventListener('click',()=>{$('#preferredName').value=prefs.name;openDialog('accountDialog')})

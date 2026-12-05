@@ -37,12 +37,13 @@
         </div>
         <div class="workspace-footer">
         <div class="workflow journey-dock" aria-label="Workflow stages"></div>
-    <button class="scout-launcher" id="openAgent" aria-controls="agentPanel agentDrawer" aria-expanded="false" aria-label="Open PREPSTACK Agent with Scout" title="Ask Scout · PREPSTACK Agent"><img src="icons/scout.svg" alt="" width="72" height="72"><span>Scout</span></button>
+
         </div>
 
       </main>
       <aside class="agent-panel" id="agentPanel" aria-label="Scout, PREPSTACK guide" hidden></aside>
     </div>
+    <button class="scout-launcher" id="openAgent" aria-controls="agentPanel agentDrawer" aria-expanded="false" aria-label="Open PREPSTACK Agent with Scout" title="Ask Scout · PREPSTACK Agent"><img src="icons/scout.svg" alt="" width="72" height="72"><span>Scout</span></button>
     <dialog id="navigationDrawer" class="navigation-drawer" aria-label="Workspace navigation"><button class="quiet-button drawer-close" data-close="navigationDrawer">Close navigation</button><div id="mobileSidebar"></div></dialog>
     <dialog id="agentDrawer" class="agent-drawer" aria-label="PREPSTACK Agent"><div id="mobileAgent"></div></dialog>
     <dialog id="workspaceDialog" aria-labelledby="workspaceTitle"><h2 id="workspaceTitle">Create a workspace</h2><p class="small">Create a space for your next investigation.</p><form id="workspaceForm" novalidate><label for="workspaceName">Workspace name</label><input id="workspaceName" name="workspaceName" maxlength="60" autocomplete="off" required aria-describedby="workspaceValidation"><p class="validation" id="workspaceValidation" role="alert"></p><div class="button-row"><button class="button" type="button" data-close="workspaceDialog">Cancel</button><button class="button primary" id="createWorkspace" type="submit">Create workspace</button></div></form></dialog>
