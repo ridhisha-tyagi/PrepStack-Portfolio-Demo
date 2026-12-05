@@ -40,7 +40,7 @@ Local ingestion supports CSV, TSV, JSON arrays, and JSON Lines. Excel workbooks 
 
 Quality checks inspect blank cells, exact duplicate rows, and surrounding whitespace across observed fields. Spelling and date-format corrections are restricted to the known synthetic sample; uploaded values are not guessed. Identifier uniqueness uses explicitly declared Identifier fields. Optional contracts and relationships remain available under Advanced preparation tools. These checks are not an exhaustive quality assessment.
 
-Category comparison, monthly date comparison, and numeric profile use eligible selected fields. Customer retention remains blocked in this fixture because customer identity is absent. The selected onboarding goals determine a demo analysis bundle. The field matcher shows the variables needed by eligible methods, requires explicit confirmation, and invalidates confirmation when fields change. Blocked methods explain the additional data needed. Scout and the Agent entry are hidden while the core frontend experience is being developed.
+Category comparison, monthly date comparison, and numeric profile use eligible selected fields. Customer retention remains blocked in this fixture because customer identity is absent. The selected onboarding goals determine a demo analysis bundle. The field matcher shows the variables needed by eligible methods, requires explicit confirmation, and invalidates confirmation when fields change. Blocked methods explain the additional data needed. Scout is available as a contextual guide and can request analyses through the application confirmation flow.
 
 ## Saved outputs and deliverables
 
@@ -58,14 +58,14 @@ Settings provides profile/preferences, workspace actions, local privacy choices 
 - `experience.js`: guided sample entry, field matching, bundle screens, saved-result insights/recommendations, and report/slide previews.
 - `saved-analysis.js`: saved-output model, tables, and chart renderers.
 - `shell.js`: workspace navigation, stage context, profile controls, and Agent panel/drawer.
-- `agent.js`: deterministic context-grounded explanations and plan drafts.
+- `agent.js`: Scout’s deterministic explanations and bounded action proposals; no calculations or execution.
 - `journey.js`: welcome and onboarding.
 - `settings.js`: settings, help, privacy controls, and install-event handling.
 - `theme.js`: persisted appearance selection before first paint.
 - `styles.css`: shared components and responsive behavior.
 - `reference-theme.css`: centralized monochrome tokens and workspace/shell layout rules.
 
-The current appearance is monochrome in both Light and Dark modes. Status words/icons, borders, focus outlines, and selected states convey distinctions without color. There is no stage-specific color or glass treatment. Body text is 14px, captions have a 12px minimum, and tables are 14px. Controls generally use a 36px desktop minimum and 44px mobile minimum. Scout is deferred and hidden. The workflow dock uses the reclaimed footer space.
+The current appearance is monochrome in both Light and Dark modes. Status words/icons, borders, focus outlines, and selected states convey distinctions without color. There is no stage-specific color or glass treatment. Body text is 14px, captions have a 12px minimum, and tables are 14px. Controls generally use a 36px desktop minimum and 44px mobile minimum. Scout opens a guide panel on desktop and a drawer on smaller screens.
 
 ## Verification
 
@@ -117,7 +117,7 @@ Navigation uses one history update and render per transition. Result, evidence, 
 Approved but unapplied preparation blocks analysis. Unsaved quality choices and preparation drafts require save/discard before stage or source changes, and discard restores the pre-edit snapshot. Data Profile includes dataset and version selectors; failed source saves roll back the selection. Stage indicators show readiness, and later-stage empty states request data rather than showing Overview under the wrong heading.
 
 ### Frontend cleanup
-Retired unused review actions, the unreachable single-method run/review-bypass path, fixture-reset action, obsolete JSON/PDF-preview export handlers and their unused helpers/context values. The visible cleaning controls, bundle execution and investigation HTML report/slide previews are the supported paths. Previously saved outputs and their historical metadata are retained. Scout remains deferred.
+Retired unused review actions, the unreachable single-method run/review-bypass path, fixture-reset action, obsolete JSON/PDF-preview export handlers and their unused helpers/context values. The visible cleaning controls, bundle execution and investigation HTML report/slide previews are the supported paths. Previously saved outputs and their historical metadata are retained. Scout is implemented as a local demo guide.
 
 ### Step 5A: dashboard and deliverable structure
 Saved dashboards share Overview, Data table, and Method & evidence sections in normal and expanded views. Arrow/Home/End keys navigate the section tabs; the selected section is retained for the run during the session. Evidence actions carry explicit run identity. Reports include an investigation summary and a contents list linked to analysis sections. Presentation previews now show one slide at a time with Previous/Next, a slide selector, progress and keyboard navigation. Customized single-analysis presentations use the same player. All sections continue to read saved outputs. This is the structural pass; visual beautification and browser review remain separate.
@@ -132,3 +132,8 @@ Presentation customization is always available for the current selection and is 
 
 ### Visible finished outputs in Deliverables
 Stage 4 now renders the selected interactive dashboard, report and presentation directly in an output viewer, with keyboard-accessible format tabs. Included-analysis controls are expandable so the finished output leads the page. Empty workspaces can use Load finished demo to create a separate prepared sample and calculated saved runs in one action. The quick path records its finished-demo origin, preserves existing work, prevents duplicate loads and rolls back on local save failure. Dataset/version controls remain available to return to a version with saved analyses.
+
+### Scout’s role
+Scout guides users through all four stages and explains recorded method choices, selected fields, saved findings, recommendation rules, validation and limitations. Its context carries the selected saved run’s original question and reasons, rather than substituting current onboarding answers. Deliverables explanations refer to the included run set. Responses are deterministic local demo guidance; no live model or external processing is connected. Conversations are session-only.
+
+Scout proposes navigation actions or requests a named eligible method / ready bundle through PREPSTACK. A separate application confirmation is required before the shared analysis runner executes. Quality review, approved preparation, field confirmation, bundle membership and context freshness are rechecked. Canceled/stale requests cannot execute. Saved runs record scout-request as the initiation source; Scout itself has no calculation, preparation or data-mutation capability.
