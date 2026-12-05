@@ -55,6 +55,7 @@ Settings provides profile/preferences, workspace actions, local privacy choices 
 ## Frontend structure and appearance
 
 - `app.js`: investigation state, ingestion, decisions, execution, routes, and demo action orchestration.
+- `report-styles.js`: shared report styles for previews and standalone HTML downloads.
 - `experience.js`: guided sample entry, field matching, bundle screens, saved-result insights/recommendations, and report/slide previews.
 - `saved-analysis.js`: saved-output model, tables, and chart renderers.
 - `shell.js`: workspace navigation, stage context, profile controls, and Agent panel/drawer.
@@ -140,3 +141,10 @@ Scout proposes navigation actions or requests a named eligible method / ready bu
 
 ### Investigation and per-run output scopes
 Deliverables provides Full investigation, Custom selection, and an explicit output scope for every current-version saved run. Each scope has a dashboard, report and presentation. Full dashboards contain the individual analysis dashboards with unique section IDs; per-run dashboards show the chosen run directly. Reports and presentations use that exact scope, with separate customization preferences and per-run report filenames. A run-output library opens any of the three artifacts for each run. Scout’s launcher is a fixed child of the application shell, outside the footer grid, and toggles the guide panel.
+
+### Audit fixes: navigation, context and persistence
+Deliverables scope/format now travel in the URL and restore through back/forward navigation. Run-output actions focus the output rather than leaving it offscreen. Scout follows the run displayed in Deliverables, and report/slide ordinals use the full current-version run list. Older result handoffs open their original dataset/version outputs.
+
+Blocked supported methods expose field controls for custom upload schemas. Imports, replacements, joins, field changes, onboarding and workspace departures check local saves before proceeding. Presentation drafts use the same save/discard protection as preparation. Reviewing onboarding returns to the prior route. Prepared versions support a further reviewed preparation pass into a new version, preserving earlier rows and saved outputs.
+
+Reports share one scoped stylesheet between preview and export. Dead Scout draft/maximize/layout rules were removed. Secondary output actions were consolidated into the live viewer, per-run browsing is optional, and recent simulated exports have a visible source-analysis history.

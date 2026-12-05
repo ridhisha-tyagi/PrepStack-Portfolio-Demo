@@ -1398,12 +1398,6 @@ dialog label {
     display: none;
   }
 
-  .top-actions #openAgent {
-    font-size: 12px;
-    min-height: 28.8px;
-    padding: 4.8px 6.4px;
-  }
-
   .top-actions .mode-label {
     right: 12.8px;
     top: 62.4px;
@@ -1740,15 +1734,6 @@ dialog label {
   min-width: 128px;
 }
 
-.dashboard-maximized {
-  position: fixed;
-  inset: 60.8px 16px 16px;
-  z-index: 9;
-  overflow: auto;
-  box-shadow: var(--shadow);
-  max-width: none;
-}
-
 .slide-preview {
   --slide-secondary: var(--accent);
   --slide-accent: var(--accent);
@@ -1806,10 +1791,6 @@ dialog label {
 @media(max-width:650px) {
   .slide-preview {
     padding: 14.4px;
-  }
-
-  .dashboard-maximized {
-    inset: 56px 6.4px 6.4px;
   }
 
   .meaning-row select {
@@ -2055,39 +2036,6 @@ dialog label {
 .agent-context dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.agent-plan {
-  border-bottom: 0.8px solid var(--border);
-  padding-bottom: 9.6px;
-}
-
-.agent-plan .eyebrow {
-  font-size: 12px;
-  letter-spacing: .06em;
-}
-
-.agent-plan p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 6.4px 0 0;
-}
-
-.agent-plan ul {
-  font-size: 12px;
-  padding-left: 14.4px;
-  margin: 8px 0;
-  max-height: 112px;
-  overflow: auto;
-}
-
-.agent-plan li {
-  margin: 4.8px 0;
-}
-
-.agent-plan .tag {
-  font-size: 12px;
-  padding: 1.6px 4.8px;
 }
 
 .agent-messages {
