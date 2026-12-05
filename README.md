@@ -151,3 +151,10 @@ Reports share one scoped stylesheet between preview and export. Dead Scout draft
 
 ### Guided investigation simulation
 Start guided investigation opens a retail business brief and staged sample ingestion. The walkthrough follows real preparation approvals, version creation, field confirmation, saved analyses, insight/evidence/recommendation visits and dashboard/report/presentation review. It never approves or executes tasks on behalf of the user. Existing work is preserved in a separate sample; progress is stored separately in this browser and supports exit, resume and retry. walkthrough.js contains presentation and next-step selection; application actions remain in app.js. Processing transitions are simulated; numerical outputs use the existing deterministic calculations.
+
+### Final frontend audit fixes
+Embedded dashboards bind expansion and evidence actions to their own saved run. Successful preparation replaces the URL with the new dataset version, while failed saves retain the original route. Returning visitors can resume their workspace from Welcome; finishing onboarding opens the workspace directly.
+
+Evidence uses readable field, method, execution, validation and limitation summaries, with the exact technical record expandable. The full dashboard leads with saved metrics and findings, follows the recorded method order, and offers individual dashboards on demand. Dashboard, report and presentation outputs disclose methods blocked in their saved plan; they do not infer coverage from later onboarding changes.
+
+Cleaning recommendations appear explicitly selected by default and can be declined. Guidance and expanded dashboards use more compact layouts; mobile header, padding and stage navigation leave more room for content. Scout lists readable method names. Numerical saved outputs remain unchanged. Code regressions cover the reported run/version bugs, focus restoration, save rollback, evidence presentation, output coverage and preparation choices. A fresh browser review of these final layout changes and verification of the correct live deployment URL remain pending.

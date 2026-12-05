@@ -732,7 +732,7 @@ details p {
 }
 
 [aria-busy=true]:before {
-  content: 'Calculating locally…';
+  content: 'Working…';
   display: block;
   padding: 12.8px;
   color: var(--info);

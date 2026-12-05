@@ -421,3 +421,87 @@
   :root .chart-scroll .chart-bar { fill: CanvasText; }
   :root .chart-scroll .chart-series, :root .chart-scroll .chart-point { stroke: CanvasText; }
 }
+
+/* Final review refinements: compact guidance, source-led evidence and outputs. */
+.simulation-guide { padding: 12px 16px; margin-bottom: 18px; }
+.simulation-guide-heading .button { min-height: 30px; padding: 5px 10px; }
+.simulation-guide-main { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; margin-top: 8px; }
+.simulation-guide-main h3 { margin: 0; font-size: 14px; line-height: 1.5; }
+.simulation-guide-main .button { min-height: 34px; }
+.simulation-progress { margin-top: 8px; }
+.simulation-progress summary { min-height: 24px; font-weight: 500; }
+.simulation-guide .simulation-progress p { margin-top: 12px; }
+.evidence-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 16px 24px; margin: 16px 0 0; }
+.evidence-facts > div { min-width: 0; }
+.evidence-facts dt { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.evidence-facts dd { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.ordered-evidence > li { padding-block: 18px; }
+.ordered-evidence > li h3 { font-size: 15px; margin: 0 0 10px; }
+.ordered-evidence > li p { max-width: 76ch; line-height: 1.7; }
+.technical-record pre { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+.investigation-highlights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-block: 24px; }
+.investigation-highlight { min-width: 0; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.investigation-highlight h4 { font-size: 17px; line-height: 1.4; letter-spacing: -.025em; margin: 12px 0; }
+.investigation-highlight p { font-size: 12px; line-height: 1.65; }
+.investigation-highlight .chart-scroll { background: transparent; border: 0; }
+.investigation-highlight .action-group { margin-top: 20px; }
+.individual-dashboards { border-top: 1px solid var(--border); padding-top: 18px; margin-top: 24px; }
+.output-coverage { padding: 20px; border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: 10px; margin-block: 24px; background: var(--warning-bg); color: var(--text); }
+.output-coverage h3 { font-size: 16px; margin: 0 0 12px; }
+.output-coverage ul { padding-left: 20px; margin-bottom: 0; }
+.output-coverage p { font-size: 12px; line-height: 1.65; }
+.output-coverage li p { margin-block: 6px 12px; }
+/* The expanded workspace puts the visualization in the first viewport. */
+#investigationDialog.dashboard-expanded { padding: 20px; }
+#investigationDialog.dashboard-expanded > .section-heading { top: -20px; padding-block: 10px; margin-bottom: 12px; }
+#investigationDialog.dashboard-expanded .run-dashboard { padding: 0; }
+#investigationDialog.dashboard-expanded .dashboard-header { padding-bottom: 12px; gap: 12px; }
+#investigationDialog.dashboard-expanded .dashboard-header h3 { font-size: 24px; margin-block: 4px; }
+#investigationDialog.dashboard-expanded .dashboard-context { margin-block: 12px; }
+#investigationDialog.dashboard-expanded .dashboard-sections { margin-bottom: 16px; }
+#investigationDialog.dashboard-expanded .saved-metrics { margin-block: 12px 20px; }
+#investigationDialog.dashboard-expanded .saved-metrics .metric { padding: 14px 18px; gap: 8px; }
+#investigationDialog.dashboard-expanded .saved-metrics .metric strong { font-size: 26px; }
+.settings-content[aria-busy=true]::before { content: none; }
+@media (max-width: 1100px) {
+  .investigation-highlights { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  :root .topbar { display: grid; grid-template-columns: 44px minmax(70px,1fr) 44px 110px; align-items: center; gap: 6px; padding: 8px; min-height: 60px; height: auto; }
+  .topbar .top-actions { display: contents; }
+  .topbar .brand { gap: 6px; font-size: 11px; letter-spacing: .06em; min-width: 0; }
+  .topbar .brand-mark { width: 22px; height: 22px; }
+  .topbar #openAccount, .topbar #openHelp, .topbar .environment-badge, .topbar .topbar-center { display: none; }
+  .topbar .mode-label { font-size: 0; line-height: 0; margin: 0; position: static; min-width: 0; }
+  .topbar .mode-label select { width: 100%; min-width: 0; max-width: 110px; margin: 0; font-size: 11px; min-height: 44px; padding-inline: 8px; }
+  :root .workspace-frame > .stage-banner { padding: 16px; gap: 10px; }
+  :root .workspace-frame .stage-banner h1 { font-size: 22px; }
+  .stage-banner .analyst-badge { display: none; }
+  .simulation-guide { padding: 12px; }
+  .simulation-guide-main { align-items: flex-start; }
+  .simulation-guide-heading .button, .simulation-guide-main .button, .simulation-progress summary { min-height: 44px; }
+  .simulation-guide .eyebrow { font-size: 9px; }
+  .workspace-frame .deliverable-artifact { border-radius: 12px; }
+  #deliverableArtifactBody { padding: 12px; }
+  :root .workspace-frame .deliverable-artifact .run-dashboard { padding: 0; border: 0; box-shadow: none; background: transparent; margin-block: 14px; }
+  .investigation-analysis { padding: 12px; }
+  .investigation-highlight { padding: 16px; }
+  .artifact-tabs { gap: 4px; }
+  .artifact-tabs [role=tab] { font-size: 11px; }
+  .evidence-facts { grid-template-columns: 1fr; }
+  .presentation-player .slide-preview { padding: 20px 16px; }
+  .portfolio-experience .workspace-footer > .journey-dock { left: 10px; right: 86px; bottom: 10px; padding: 5px 3px; min-height: 54px; border-radius: 14px; }
+  .journey-dock .stage-readiness { display: none; }
+  .journey-dock button { padding: 3px 1px; gap: 3px; min-height: 44px; }
+  .journey-dock button > span { width: 21px; height: 21px; font-size: 10px; }
+  .journey-dock button > strong { font-size: 10px; line-height: 1.2; }
+  .journey-dock .stage-label-full { display: none; }
+  .journey-dock .stage-label-short { display: inline; }
+  :root #openAgent.scout-launcher { width: 64px; min-height: 64px; right: 10px; bottom: 10px; border-radius: 18px; padding: 5px; }
+  #openAgent.scout-launcher img { width: 36px; height: 36px; }
+  #openAgent.scout-launcher span { font-size: 11px; }
+  .portfolio-experience .main-area { padding-bottom: 94px; }
+}
+@media print {
+  .output-coverage { background: white; color: black; break-inside: avoid; }
+}
